@@ -1,5 +1,6 @@
 #pragma once
 #include "network/protocol/Protocol.hpp"
+#include "locomotion/providers/MPBody.hpp"
 #include "common/BinaryReader.hpp"
 #include "common/Log.hpp"
 #include "common/RPC.hpp"
@@ -25,7 +26,7 @@ namespace Body
         uint16_t enabledFlag;
         if (reader.read(enabledFlag) != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
 
@@ -43,7 +44,7 @@ namespace Body
             return Status::Ok;
         }, [ctx](Status err){
             if (err != Status::Ok)
-                ctx.respond(ResponseStatus::InvalidParameters);
+                ctx.respond(ResponseStatus::InvalidArgs);
             else ctx.respond(ResponseStatus::Ok);
         });
     }
@@ -63,9 +64,7 @@ namespace Body
             {
                 ::Joint* joint = ::Joint::GetJoint((::Joint::Id) i);
                 if (joint != nullptr && joint->isEnabled())
-                {
                     enabledFlag |= (1 << i);
-                }
             }
             return enabledFlag;
         }, [ctx](uint16_t enabledFlag){
@@ -75,132 +74,239 @@ namespace Body
 
     /** <API_REF>
      * @module body 0x03
-     * @action setVelocity 0x02
-     * @desc Sets the target velocity of the robot's body.
-     * @arg x_ms float32 X velocity in meters per second.
-     * @arg y_ms float32 Y velocity in meters per second.
-     * @arg z_rads float32 Rotational velocity around Z axis in radians per second.
-     * @arg clear_overrides bool Whether to clear joint overrides when setting the velocity (default: true).
-     * @impl done
-     */
-    static void SetVelocity(const RequestContext& ctx, const uint8_t* payload)
-    {
-        BinaryReader reader(payload, ctx.expected_len);
-        
-        float x_ms, y_ms, z_rads;
-        if (reader.read(x_ms) != Status::Ok || reader.read(y_ms) != Status::Ok || reader.read(z_rads) != Status::Ok)
-        {
-            ctx.respond(ResponseStatus::InvalidParameters);
-            return;
-        }
-        bool clearOverrides;
-        if (reader.read(clearOverrides) != Status::Ok)
-        {
-            clearOverrides = true; // clear overrides by default
-        }
-
-        Robot::GetInstance().getDecisionLoop().askBodyVelocity(x_ms, y_ms, z_rads);
-        ctx.respond(ResponseStatus::Ok);
-    }
-
-    /** <API_REF>
-     * @module body 0x03
-     * @action getTargetVelocity 0x03
-     * @desc Gets the target velocity of the robot's body.
-     * @result x_ms float32 X velocity in meters per second.
-     * @result y_ms float32 Y velocity in meters per second.
-     * @result z_rads float32 Rotational velocity around Z axis in radians per second.
-     * @impl done
-     */
-    static void GetTargetVelocity(const RequestContext& ctx, const uint8_t* payload)
-    {
-        Vec3f vel = Robot::GetInstance().getDecisionLoop().getControlIntent().body_vel;
-        ctx.respond(ResponseStatus::Ok, (uint8_t*) &vel, sizeof(vel));
-    }
-
-    /** <API_REF>
-     * @module body 0x03
-     * @action setPosture 0x04
-     * @desc Sets the target posture of the robot's body.
-     * @arg pos Vec3f position in meters.
-     * @arg rot Vec3f rotation in radians (Euler XYZ).
-     * @arg clear_overrides bool Whether to clear joint overrides when setting the posture (default: true).
-     * @impl done
-     */
-    static void SetPosture(const RequestContext& ctx, const uint8_t* payload)
-    {
-        BinaryReader reader(payload, ctx.expected_len);
-
-        Vec3f pos, rot;
-        if (reader.read(pos) != Status::Ok || reader.read(rot) != Status::Ok)
-        {
-            ctx.respond(ResponseStatus::InvalidParameters);
-            return;
-        }
-
-        Robot::GetInstance().getDecisionLoop().askBodyPosition(pos.x, pos.y, pos.z);
-        Robot::GetInstance().getDecisionLoop().askBodyRotation(rot.x, rot.y, rot.z);
-        ctx.respond(ResponseStatus::Ok);
-    }
-
-    /** <API_REF>
-     * @module body 0x03
-     * @action getPosture 0x05
-     * @desc Gets the target posture of the robot's body.
-     * @result pos Vec3f Target position of the body in meters.
-     * @result rot Vec3f Target rotation of the body in radians (Euler XYZ).
-     * @impl done
-     */
-    static void GetPosture(const RequestContext& ctx, const uint8_t* payload)
-    {
-        const IPC::ControlIntent& intent = Robot::GetInstance().getDecisionLoop().getControlIntent();
-
-        struct Posture {
-            Vec3f pos;
-            Vec3f rot;
-        } posture;
-        posture.pos = intent.body_pos;
-        posture.rot = intent.body_rot;
-
-        ctx.respond(ResponseStatus::Ok, (uint8_t*) &posture, sizeof(posture));
-    }
-
-    /** <API_REF>
-     * @module body 0x03
-     * @action enableSmooth 0x06
+     * @action enableSmooth 0x02
      * @desc Enables the whole body smoothly, going slowly into stand position.
      * @result time float32 Estimated time in seconds for the smooth enable to complete.
      * @impl done
      */
     static void EnableSmooth(const RequestContext& ctx, const uint8_t* payload)
     {
-        float time = Robot::GetInstance().getBody().enableSmooth();
+        float time = Robot::GetInstance().getControlLoop().enableSmooth();
         ctx.respond(ResponseStatus::Ok, (uint8_t*) &time, sizeof(time));
     }
 
     /** <API_REF>
      * @module body 0x03
-     * @action disableSmooth 0x07
+     * @action disableSmooth 0x03
      * @desc Disables the whole body smoothly, going slowly to a rest position before disabling all joints.
      * @result time float32 Estimated time in seconds for the smooth disable to complete.
      * @impl done
      */
     static void DisableSmooth(const RequestContext& ctx, const uint8_t* payload)
     {
-        float time = Robot::GetInstance().getBody().disableSmooth();
+        float time = Robot::GetInstance().getControlLoop().disableSmooth();
         ctx.respond(ResponseStatus::Ok, (uint8_t*) &time, sizeof(time));
+    }
+
+    /** <API_REF>
+     * @module body 0x03
+     * @action setTargetVelocity 0x04
+     * @desc Sets the target velocity of the robot's body.
+     * @arg vel Vec3f Target velocity of the body (x[m/s], y[m/s], z[rad/s]).
+     * @impl nope
+     */
+    static void SetTargetVelocity(const RequestContext& ctx, const uint8_t* payload)
+    {
+        BinaryReader reader(payload, ctx.expected_len);
+        
+        // get arguments
+        float x_ms, y_ms, z_rads;
+        if (reader.read(x_ms) != Status::Ok || reader.read(y_ms) != Status::Ok || reader.read(z_rads) != Status::Ok)
+        {
+            ctx.respond(ResponseStatus::InvalidArgs);
+            return;
+        }
+
+        // check that we are in body control mode, if not, set it
+        if (Robot::GetInstance().getControlLoop().getControlMode() != ControlMode::Body)
+        {
+            if (Robot::GetInstance().getControlLoop().setControlMode(ControlMode::Body) != Status::Ok)
+            {
+                ctx.respond(ResponseStatus::Failure);
+                return;
+            }
+        }
+
+        // get the motion provider (if not correct, return error)
+        MPBody* mp = Robot::GetInstance().getControlLoop().getMotionProvider<MPBody>();
+        if (!mp) { ctx.respond(ResponseStatus::Failure); return; }
+
+        // get the last input (for missing fields)
+        MPBody::Input lastInput;
+        if (mp->getLastInput(lastInput) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+
+        // set motion provider command
+        Status err = mp->setInput(MPBody::Input{
+            .body_vel = Vec3f(x_ms, y_ms, z_rads),
+            .body_rot = lastInput.body_rot,
+            .body_pos = lastInput.body_pos,
+        });
+        if (err != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        
+        ctx.respond(ResponseStatus::Ok);
+    }
+
+    /** <API_REF>
+     * @module body 0x03
+     * @action getTargetVelocity 0x05
+     * @desc Gets the target velocity of the robot's body.
+     * @result vel Vec3f Target velocity of the body (x[m/s], y[m/s], z[rad/s]).
+     * @impl nope
+     */
+    static void GetTargetVelocity(const RequestContext& ctx, const uint8_t* payload)
+    {
+        // get the motion provider (if not correct, return error)
+        MPBody* mp = Robot::GetInstance().getControlLoop().getMotionProvider<MPBody>();
+        if (!mp) { ctx.respond(ResponseStatus::Failure); return; }
+
+        // get the last input
+        MPBody::Input lastInput;
+        if (mp->getLastInput(lastInput) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+
+        ctx.respond(ResponseStatus::Ok, (uint8_t*) &lastInput.body_vel, sizeof(lastInput.body_vel));
+    }
+
+    /** <API_REF>
+     * @module body 0x03
+     * @action getCurrentVelocity 0x06
+     * @desc Gets the current velocity of the robot's body (odometry).
+     * @result x_ms float32 X velocity in meters per second.
+     * @result y_ms float32 Y velocity in meters per second.
+     * @result z_rads float32 Rotational velocity around Z axis in radians per second.
+     * @impl nope
+     */
+    static void GetCurrentVelocity(const RequestContext& ctx, const uint8_t* payload)
+    {
+        // FIXME : Implement logic to retrieve the current velocity of the robot's body
+        ctx.respond(ResponseStatus::NotImplemented);
+    }
+
+    /** <API_REF>
+     * @module body 0x03
+     * @action setTargetPosture 0x07
+     * @desc Sets the target posture of the robot's body.
+     * @arg pos Vec3f position in meters (in ground frame).
+     * @arg rot Vec3f rotation in radians (Euler XYZ).
+     * @impl nope
+     */
+    static void SetTargetPosture(const RequestContext& ctx, const uint8_t* payload)
+    {
+        BinaryReader reader(payload, ctx.expected_len);
+
+        Vec3f pos, rot;
+        if (reader.read(pos) != Status::Ok || reader.read(rot) != Status::Ok)
+        {
+            ctx.respond(ResponseStatus::InvalidArgs);
+            return;
+        }
+
+        // check that we are in body control mode, if not, set it
+        if (Robot::GetInstance().getControlLoop().getControlMode() != ControlMode::Body)
+        {
+            if (Robot::GetInstance().getControlLoop().setControlMode(ControlMode::Body) != Status::Ok)
+            {
+                ctx.respond(ResponseStatus::Failure);
+                return;
+            }
+        }
+
+        // get the motion provider (if not correct, return error)
+        MPBody* mp = Robot::GetInstance().getControlLoop().getMotionProvider<MPBody>();
+        if (!mp) { ctx.respond(ResponseStatus::Failure); return; }
+
+        // get the last input (for missing fields)
+        MPBody::Input lastInput;
+        if (mp->getLastInput(lastInput) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+
+        // set motion provider command
+        Status err = mp->setInput(MPBody::Input{
+            .body_vel = lastInput.body_vel,
+            .body_rot = rot,
+            .body_pos = pos,
+        });
+
+        if (err != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+
+        ctx.respond(ResponseStatus::Ok);
+    }
+
+    /** <API_REF>
+     * @module body 0x03
+     * @action getTargetPosture 0x08
+     * @desc Gets the target posture of the robot's body.
+     * @result pos Vec3f position of the body in meters (in ground frame).
+     * @result rot Vec3f rotation of the body in radians (Euler XYZ).
+     * @impl nope
+     */
+    static void GetTargetPosture(const RequestContext& ctx, const uint8_t* payload)
+    {
+        // get the motion provider (if not correct, return error)
+        MPBody* mp = Robot::GetInstance().getControlLoop().getMotionProvider<MPBody>();
+        if (!mp) { ctx.respond(ResponseStatus::Failure); return; }
+
+        // get the last input
+        MPBody::Input lastInput;
+        if (mp->getLastInput(lastInput) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+
+        Vec3f res[2] = { lastInput.body_pos, lastInput.body_rot };
+        ctx.respond(ResponseStatus::Ok, (uint8_t*) res, sizeof(res));
+    }
+
+    /** <API_REF>
+     * @module body 0x03
+     * @action getCurrentPosture 0x09
+     * @desc Gets the current posture of the robot's body.
+     * @result pos Vec3f position of the body in meters.
+     * @result rot Vec3f rotation of the body in radians (Euler XYZ).
+     * @impl nope
+     */
+    static void GetCurrentPosture(const RequestContext& ctx, const uint8_t* payload)
+    {
+        // FIXME : Implement logic to retrieve the current posture of the robot's body (IK)
+        ctx.respond(ResponseStatus::NotImplemented);
+    }
+
+    /** <API_REF>
+     * @module body 0x03
+     * @action setGaitConfig 0x0A
+     * @desc Sets the gait configuration for body movements.
+     * @arg gait_config GaitConfig The gait configuration to set.
+     * @impl nope
+     */
+    static void SetGaitConfig(const RequestContext& ctx, const uint8_t* payload)
+    {
+        // FIXME : Implement logic to set the gait configuration for body movements.
+        ctx.respond(ResponseStatus::NotImplemented);
+    }
+
+    /** <API_REF>
+     * @module body 0x03
+     * @action getGaitConfig 0x0B
+     * @desc Gets the gait configuration for body movements.
+     * @arg gait_config GaitConfig The gait configuration to get.
+     * @impl nope
+     */
+    static void GetGaitConfig(const RequestContext& ctx, const uint8_t* payload)
+    {
+        // FIXME : Implement logic to get the gait configuration for body movements.
+        ctx.respond(ResponseStatus::NotImplemented);
     }
 
 
     static ActionCallback actions[] = {
         SetEnabled,                // 0x00
         GetEnabled,                // 0x01
-        SetVelocity,               // 0x02
-        GetTargetVelocity,         // 0x03
-        SetPosture,                // 0x04
-        GetPosture,                // 0x05
-        EnableSmooth,              // 0x06
-        DisableSmooth              // 0x07
+        EnableSmooth,              // 0x02
+        DisableSmooth,             // 0x03
+        SetTargetVelocity,         // 0x04
+        GetTargetVelocity,         // 0x05
+        GetCurrentVelocity,        // 0x06
+        SetTargetPosture,          // 0x07
+        GetTargetPosture,          // 0x08
+        GetCurrentPosture,         // 0x09
+        SetGaitConfig,             // 0x0A
+        GetGaitConfig,             // 0x0B
+        // TODO : Calibration (center of gravity calibration)
     };
 
     static void Register(Dispatcher& dispatcher)

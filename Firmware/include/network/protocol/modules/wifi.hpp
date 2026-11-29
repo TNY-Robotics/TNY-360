@@ -28,13 +28,13 @@ namespace WiFi
         char ssid[32];
         if (reader.readString(ssid, sizeof(ssid)) != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
         char password[64];
         if (reader.readString(password, sizeof(password)) != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
 

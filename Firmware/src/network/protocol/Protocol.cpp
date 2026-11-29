@@ -2,8 +2,6 @@
 #include "common/Log.hpp"
 
 #include "network/protocol/modules/system.hpp"
-#include "network/protocol/modules/protocol.hpp"
-#include "network/protocol/modules/gait.hpp"
 #include "network/protocol/modules/body.hpp"
 #include "network/protocol/modules/leg.hpp"
 #include "network/protocol/modules/joint.hpp"
@@ -11,7 +9,6 @@
 #include "network/protocol/modules/imu.hpp"
 #include "network/protocol/modules/power.hpp"
 #include "network/protocol/modules/face.hpp"
-#include "network/protocol/modules/adc.hpp"
 #include "network/protocol/modules/i2c.hpp"
 #include "network/protocol/modules/wifi.hpp"
 #include "network/protocol/modules/error.hpp"
@@ -25,8 +22,6 @@ namespace Protocol
 Status Protocol::Init()
 {
     System::Register(dispatcher);
-    Protocol::Register(dispatcher);
-    Gait::Register(dispatcher);
     Body::Register(dispatcher);
     Leg::Register(dispatcher);
     Joint::Register(dispatcher);
@@ -34,7 +29,6 @@ Status Protocol::Init()
     IMU::Register(dispatcher);
     Power::Register(dispatcher);
     Face::Register(dispatcher);
-    ADC::Register(dispatcher);
     I2C::Register(dispatcher);
     WiFi::Register(dispatcher);
     Error::Register(dispatcher);

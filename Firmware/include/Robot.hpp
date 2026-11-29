@@ -1,6 +1,5 @@
 #pragma once
 #include "locomotion/Body.hpp"
-#include "decision/DecisionLoop.hpp"
 #include "network/NetworkManager.hpp"
 #include "audio/AudioManager.hpp"
 #include "ui/UIManager.hpp"
@@ -66,12 +65,6 @@ public:
     inline UIManager& getUIManager() { return ui_manager; }
 
     /**
-     * @brief Get the robot's DecisionLoop object.
-     * @return Reference to the Decisionloop object.
-     */
-    inline DecisionLoop& getDecisionLoop() { return decision_loop; }
-
-    /**
      * @brief Get the robot's ControlLoop object
      * @return Reference to ControlLoop object
      */
@@ -85,6 +78,5 @@ private:
     AudioManager audio_manager;
     UIManager ui_manager;
 
-    DecisionLoop decision_loop;
     ControlLoop control_loop;
 };

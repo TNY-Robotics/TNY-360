@@ -57,8 +57,13 @@ namespace IMU
      */
     static void GetOrientation(const RequestContext& ctx, const uint8_t* payload)
     {
-        const Quatf& orient = Robot::GetInstance().getDecisionLoop().getRobotState().orientation;
-        ctx.respond(ResponseStatus::Ok, (uint8_t*) &orient, sizeof(orient));
+        RPC::ExecuteThreadSafe<Quatf>([](){
+            ::IMU* imu = Robot::GetInstance().getBody().getIMU();
+            if (!imu) return Quatf(1, 0, 0, 0);
+            return imu->getOrientation();
+        }, [ctx](Quatf orient){
+            ctx.respond(ResponseStatus::Ok, (uint8_t*) &orient, sizeof(orient));
+        });
     }
 
     /** <API_REF>
@@ -70,7 +75,7 @@ namespace IMU
      */
     static void GetCalibrationState(const RequestContext& ctx, const uint8_t* payload)
     {
-        ctx.respond(ResponseStatus::Ok);
+        ctx.respond(ResponseStatus::NotImplemented);
         // TODO : Implement
     }
 
@@ -83,7 +88,7 @@ namespace IMU
      */
     static void GetCalibrationData(const RequestContext& ctx, const uint8_t* payload)
     {
-        ctx.respond(ResponseStatus::Ok);
+        ctx.respond(ResponseStatus::NotImplemented);
         // TODO : Implement
     }
 
@@ -96,44 +101,43 @@ namespace IMU
     */
     static void SetCalibrationData(const RequestContext& ctx, const uint8_t* payload)
     {
-        ctx.respond(ResponseStatus::Ok);
+        ctx.respond(ResponseStatus::NotImplemented);
         // TODO : Implement
     }
 
     /** <API_REF>
      * @module imu 0x07
-     * @action startCalibration 0x06
+     * @action deleteCalibrationData 0x06
+     * @desc Deletes the current calibration data of the IMU.
+     * @impl nope
+     */
+    static void DeleteCalibrationData(const RequestContext& ctx, const uint8_t* payload)
+    {
+        ctx.respond(ResponseStatus::NotImplemented);
+        // TODO : Implement
+    }
+
+    /** <API_REF>
+     * @module imu 0x07
+     * @action startCalibration 0x07
      * @desc Starts the calibration process for the IMU.
      * @impl nope
      */
     static void StartCalibration(const RequestContext& ctx, const uint8_t* payload)
     {
-        ctx.respond(ResponseStatus::Ok);
+        ctx.respond(ResponseStatus::NotImplemented);
         // TODO : Implement
     }
 
     /** <API_REF>
      * @module imu 0x07
-     * @action stopCalibration 0x07
+     * @action stopCalibration 0x08
      * @desc Stops the calibration process for the IMU.
      * @impl nope
      */
     static void StopCalibration(const RequestContext& ctx, const uint8_t* payload)
     {
-        ctx.respond(ResponseStatus::Ok);
-        // TODO : Implement
-    }
-
-    /** <API_REF>
-     * @module imu 0x07
-     * @action getCalibrationProgress 0x08
-     * @desc Gets the current progress of the IMU calibration process.
-     * @result progress uint8 Calibration progress percentage (0-100).
-     * @impl nope
-     */
-    static void GetCalibrationProgress(const RequestContext& ctx, const uint8_t* payload)
-    {
-        ctx.respond(ResponseStatus::Ok);
+        ctx.respond(ResponseStatus::NotImplemented);
         // TODO : Implement
     }
 
@@ -145,9 +149,9 @@ namespace IMU
         GetCalibrationState,    // 0x03
         GetCalibrationData,     // 0x04
         SetCalibrationData,     // 0x05
-        StartCalibration,       // 0x06
-        StopCalibration,        // 0x07
-        GetCalibrationProgress, // 0x08
+        DeleteCalibrationData,  // 0x06
+        StartCalibration,       // 0x07
+        StopCalibration,        // 0x08
     };
 
     static void Register(Dispatcher& dispatcher)

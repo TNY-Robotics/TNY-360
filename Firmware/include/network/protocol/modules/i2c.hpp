@@ -25,7 +25,7 @@ namespace I2C
         uint8_t address;
         if (reader.read(address) != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
 
@@ -64,21 +64,21 @@ namespace I2C
         uint8_t address;
         if (reader.read(address) != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
         
         uint8_t reg_address;
         if (reader.read(reg_address) != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
         
         uint8_t length;
         if (reader.read(length) != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
 
@@ -108,28 +108,28 @@ namespace I2C
         uint8_t address;
         if (reader.read(address) != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
         
         uint8_t reg_address;
         if (reader.read(reg_address) != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
         
         uint8_t length;
         if (reader.read(length) != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
 
         uint8_t* data = (uint8_t*)malloc(length);
         if (data == nullptr)
         {
-            ctx.respond(ResponseStatus::OutOfMemory);
+            ctx.respond(ResponseStatus::Failure);
             return;
         }
 

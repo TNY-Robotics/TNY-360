@@ -134,7 +134,6 @@ void MenuMotorCalib::onUpdate()
 {
     if (calibrating)
     {
-        Joint* joint = Joint::GetJoint((Joint::Id) jointId);
         if (!MotorCalibration::GetCalibrationState().running)
         {
             calibrating = false;

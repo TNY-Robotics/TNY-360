@@ -7,10 +7,10 @@ namespace Protocol
 {
 namespace Power
 {
-    constexpr uint8_t MODULE_ID = 0x09;
+    constexpr uint8_t MODULE_ID = 0x08;
 
     /** <API_REF>
-     * @module power 0x09
+     * @module power 0x08
      * @action getVoltage 0x00
      * @desc Gets the current voltage of the robot.
      * @result voltage_v float32 Current voltage in volts.
@@ -18,6 +18,7 @@ namespace Power
      */
     static void GetVoltage(const RequestContext& ctx, const uint8_t* payload)
     {
+        // TODO : We should probably not call read directly ...
         if (Status err = PowerDriver::ReadData(); err != Status::Ok) {
             ctx.respond(ResponseStatus::UnknownError);
             return;
@@ -27,7 +28,7 @@ namespace Power
     }
 
     /** <API_REF>
-     * @module power 0x09
+     * @module power 0x08
      * @action getCurrent 0x01
      * @desc Gets the current current of the robot.
      * @result current_a float32 Current current in amps.
@@ -35,6 +36,7 @@ namespace Power
      */
     static void GetCurrent(const RequestContext& ctx, const uint8_t* payload)
     {
+        // TODO : We should probably not call read directly ...
         if (Status err = PowerDriver::ReadData(); err != Status::Ok) {
             ctx.respond(ResponseStatus::UnknownError);
             return;
@@ -44,7 +46,7 @@ namespace Power
     }
 
     /** <API_REF>
-     * @module power 0x09
+     * @module power 0x08
      * @action getPower 0x02
      * @desc Gets the current power consumption of the robot.
      * @result power_w float32 Current power consumption in watts.
@@ -52,6 +54,7 @@ namespace Power
      */
     static void GetPower(const RequestContext& ctx, const uint8_t* payload)
     {
+        // TODO : We should probably not call read directly ...
         if (Status err = PowerDriver::ReadData(); err != Status::Ok) {
             ctx.respond(ResponseStatus::UnknownError);
             return;

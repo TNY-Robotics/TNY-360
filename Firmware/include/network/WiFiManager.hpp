@@ -33,7 +33,6 @@
  * @value DPP DPP authentication.
  * @value WPA3_ENTERPRISE WPA3-Enterprise authentication.
  * @value WPA2_WPA3_ENTERPRISE WPA2/WPA3-Enterprise authentication.
- * @impl done
  */
 enum class APAuthMode : uint8_t
 {

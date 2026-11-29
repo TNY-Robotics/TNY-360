@@ -17,90 +17,29 @@ namespace System
      * @module system 0x00
      * @action ping 0x00
      * @desc Pings the robot to check connection status.
+     * @result protocol_version uint8[3] Protocol version (major, minor, patch).
+     * @result firmware_version uint8[3] Firmware version (major, minor, patch).
      * @impl done
      */
     static void Ping(const RequestContext& ctx, const uint8_t* payload)
     {
-        ctx.respond(ResponseStatus::Ok);
+        uint8_t versions[6];
+        versions[0] = PROTOCOL_VERSION[0];
+        versions[1] = PROTOCOL_VERSION[1];
+        versions[2] = PROTOCOL_VERSION[2];
+
+        int major = 0, minor = 0, patch = 0;
+        sscanf(FIRMWARE_VERSION, "%d.%d.%d", &major, &minor, &patch);
+        versions[3] = (uint8_t)major;
+        versions[4] = (uint8_t)minor;
+        versions[5] = (uint8_t)patch;
+
+        ctx.respond(ResponseStatus::Ok, versions, sizeof(versions));
     }
 
     /** <API_REF>
      * @module system 0x00
-     * @action reboot 0x01
-     * @desc Reboots the robot.
-     * @impl done
-     */
-    static void Reboot(const RequestContext& ctx, const uint8_t* payload)
-    {
-        ctx.respond(ResponseStatus::Ok);
-        esp_restart();
-    }
-
-    /** <API_REF>
-     * @module system 0x00
-     * @action setSettings 0x02
-     * @desc Sets the robot's configuration.
-     * @arg settings string New settings to apply.
-     * @impl nope
-     */
-    static void SetSettings(const RequestContext& ctx, const uint8_t* payload)
-    {
-        ctx.respond(ResponseStatus::Ok);
-        // TODO : Implement
-    }
-
-    /** <API_REF>
-     * @module system 0x00
-     * @action getSettings 0x01
-     * @desc Gets the robot's configuration.
-     * @result settings string Current settings.
-     * @impl nope
-     */
-    static void GetSettings(const RequestContext& ctx, const uint8_t* payload)
-    {
-        ctx.respond(ResponseStatus::Ok);
-        // TODO : Implement
-    }
-
-    /** <API_REF>
-     * @module system 0x00
-     * @action setAutolifeLevel 0x04
-     * @desc Sets the autolife level.
-     * @arg level uint8 New autolife level (0-100).
-     * @impl done
-     */
-    static void SetAutolifeLevel(const RequestContext& ctx, const uint8_t* payload)
-    {
-        BinaryReader reader(payload, ctx.expected_len);
-
-        uint8_t level;
-        if (reader.read(level) != Status::Ok)
-        {
-            ctx.respond(ResponseStatus::InvalidParameters);
-            return;
-        }
-
-        Status err = Robot::GetInstance().getDecisionLoop().setAutoLifeLevel(level);
-
-        ctx.respond(err == Status::Ok ? ResponseStatus::Ok : ResponseStatus::InvalidParameters);
-    }
-
-    /** <API_REF>
-     * @module system 0x00
-     * @action getAutolifeLevel 0x05
-     * @desc Gets the current autolife level.
-     * @result level uint8 Current autolife level (0-100).
-     * @impl done
-     */
-    static void GetAutolifeLevel(const RequestContext& ctx, const uint8_t* payload)
-    {
-        uint8_t autoLifeLevel = Robot::GetInstance().getDecisionLoop().getAutoLifeLevel();
-        ctx.respond(ResponseStatus::Ok, (uint8_t*) &autoLifeLevel, sizeof(autoLifeLevel));
-    }
-
-    /** <API_REF>
-     * @module system 0x00
-     * @action getStatistics 0x06
+     * @action getStatistics 0x01
      * @desc Gets system statistics including temperature, CPU usage, and RAM usage.
      * @result temp_c float32 Current temperature in Celsius.
      * @result cpu_usage CPUUsage Current CPU usage statistics.
@@ -124,7 +63,19 @@ namespace System
 
     /** <API_REF>
      * @module system 0x00
-     * @action getNbLogLines 0x07
+     * @action reboot 0x02
+     * @desc Reboots the robot.
+     * @impl done
+     */
+    static void Reboot(const RequestContext& ctx, const uint8_t* payload)
+    {
+        ctx.respond(ResponseStatus::Ok);
+        esp_restart();
+    }
+
+    /** <API_REF>
+     * @module system 0x00
+     * @action getNbLogLines 0x03
      * @desc Gets the number of log lines.
      * @result count uint8 Number of log lines.
      * @impl done
@@ -137,7 +88,7 @@ namespace System
 
     /** <API_REF>
      * @module system 0x00
-     * @action getLogLine 0x08
+     * @action getLogLine 0x04
      * @desc Gets a specific log line by index.
      * @arg index uint8 Index of the log line to retrieve (0-based).
      * @result timestampMs uint32 Timestamp of the log line in milliseconds since boot.
@@ -152,148 +103,74 @@ namespace System
         BinaryReader reader(payload, ctx.expected_len);
 
         uint8_t index;
-        if (reader.read(index) != Status::Ok)
-        {
-            ctx.respond(ResponseStatus::InvalidParameters);
-            return;
-        }
+        if (reader.read(index) != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
 
         const ::Log::LineInfo& line = ::Log::GetLine(index);
 
         uint8_t buffer[256];
         BinaryWriter writer(buffer, sizeof(buffer));
-        if (writer.write<uint32_t>(line.timestampMs) != Status::Ok)
-        {
-            ctx.respond(ResponseStatus::UnknownError);
-            return;
-        }
-        if (writer.write<uint8_t>((uint8_t)line.level) != Status::Ok)
-        {
-            ctx.respond(ResponseStatus::UnknownError);
-            return;
-        }
-        if (writer.write<uint8_t>(line.indent) != Status::Ok)
-        {
-            ctx.respond(ResponseStatus::UnknownError);
-            return;
-        }
-        if (writer.writeString(line.tag) != Status::Ok)
-        {
-            ctx.respond(ResponseStatus::UnknownError);
-            return;
-        }
-        if (writer.writeString(line.message) != Status::Ok)
-        {
-            ctx.respond(ResponseStatus::UnknownError);
-            return;
-        }
+        if (writer.write<uint32_t>(line.timestampMs) != Status::Ok)   { ctx.respond(ResponseStatus::UnknownError); return; }
+        if (writer.write<uint8_t>((uint8_t)line.level) != Status::Ok) { ctx.respond(ResponseStatus::UnknownError); return; }
+        if (writer.write<uint8_t>(line.indent) != Status::Ok)         { ctx.respond(ResponseStatus::UnknownError); return; }
+        if (writer.writeString(line.tag) != Status::Ok)               { ctx.respond(ResponseStatus::UnknownError); return; }
+        if (writer.writeString(line.message) != Status::Ok)           { ctx.respond(ResponseStatus::UnknownError); return; }
 
         ctx.respond(ResponseStatus::Ok, buffer, writer.getOffset());
     }
 
     /** <API_REF>
      * @module system 0x00
-     * @action setControlLoopEnabled 0x09
-     * @desc Sets the enabled status of the control loop.
-     * @arg enabled bool Whether the control loop should be enabled.
+     * @action setControlMode 0x05
+     * @desc Set the control mode of the robot (e.g., body, leg, joint, motor).
+     * @arg mode ControlMode Control mode to set for the robot.
      * @impl done
      */
-    static void SetControlLoopEnabled(const RequestContext& ctx, const uint8_t* payload)
+    static void SetControlMode(const RequestContext& ctx, const uint8_t* payload)
     {
         BinaryReader reader(payload, ctx.expected_len);
 
-        bool enabled;
-        if (reader.read(enabled) != Status::Ok)
+        uint8_t mode;
+        if (reader.read(mode) != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
+            return;
+        }
+        
+        if (mode > 3)
+        {
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
 
-        if (enabled && !Robot::GetInstance().getControlLoop().isRunning())
-        {
-            if (Robot::GetInstance().getControlLoop().start() != Status::Ok)
-                ctx.respond(ResponseStatus::UnknownError);
-        }
-        else if (Robot::GetInstance().getControlLoop().isRunning())
-        {
-            if (Robot::GetInstance().getControlLoop().stop() != Status::Ok)
-                ctx.respond(ResponseStatus::UnknownError);
-        }
+        // FIXME : Implement control mode switching logic here
+        ControlMode controlMode = static_cast<ControlMode>(mode);
+        Robot::GetInstance().getControlLoop().setControlMode(controlMode);
+
         ctx.respond(ResponseStatus::Ok);
     }
 
     /** <API_REF>
      * @module system 0x00
-     * @action getControlLoopEnabled 0x0A
-     * @desc Gets whether the control loop is currently enabled.
-     * @result enabled bool Whether the control loop is currently enabled.
+     * @action getControlMode 0x06
+     * @desc Gets the current control mode of the robot.
+     * @result mode ControlMode The current control mode of the robot.
      * @impl done
      */
-    static void GetControlLoopEnabled(const RequestContext& ctx, const uint8_t* payload)
+    static void GetControlMode(const RequestContext& ctx, const uint8_t* payload)
     {
-        bool enabled = Robot::GetInstance().getControlLoop().isRunning();
-        ctx.respond(ResponseStatus::Ok, (uint8_t*) &enabled, sizeof(enabled));
-    }
-
-    /** <API_REF>
-     * @module system 0x00
-     * @action setDecisionLoopEnabled 0x0B
-     * @desc Sets the enabled status of the decision loop.
-     * @arg enabled bool Whether the decision loop should be enabled.
-     * @impl done
-     */
-    static void SetDecisionLoopEnabled(const RequestContext& ctx, const uint8_t* payload)
-    {
-        BinaryReader reader(payload, ctx.expected_len);
-
-        bool enabled;
-        if (reader.read(enabled) != Status::Ok)
-        {
-            ctx.respond(ResponseStatus::InvalidParameters);
-            return;
-        }
-
-        if (enabled && !Robot::GetInstance().getDecisionLoop().isRunning())
-        {
-            if (Robot::GetInstance().getDecisionLoop().start() != Status::Ok)
-                ctx.respond(ResponseStatus::UnknownError);
-        }
-        else if (Robot::GetInstance().getDecisionLoop().isRunning())
-        {
-            if (Robot::GetInstance().getDecisionLoop().stop() != Status::Ok)
-                ctx.respond(ResponseStatus::UnknownError);
-        }
-        ctx.respond(ResponseStatus::Ok);
-    }
-
-    /** <API_REF>
-     * @module system 0x00
-     * @action getDecisionLoopEnabled 0x0C
-     * @desc Gets whether the decision loop is currently enabled.
-     * @result enabled bool Whether the decision loop is currently enabled.
-     * @impl done
-     */
-    static void GetDecisionLoopEnabled(const RequestContext& ctx, const uint8_t* payload)
-    {
-        bool enabled = Robot::GetInstance().getDecisionLoop().isRunning();
-        ctx.respond(ResponseStatus::Ok, (uint8_t*) &enabled, sizeof(enabled));
+        ControlMode mode = Robot::GetInstance().getControlLoop().getControlMode();
+        ctx.respond(ResponseStatus::Ok, (uint8_t*) &mode, sizeof(mode));
     }
 
 
     static ActionCallback actions[] = {
         Ping,                      // 0x00
-        Reboot,                    // 0x01
-        SetSettings,               // 0x02
-        GetSettings,               // 0x03
-        SetAutolifeLevel,          // 0x04
-        GetAutolifeLevel,          // 0x05
-        GetStatistics,             // 0x06
-        GetNbLogLines,             // 0x07
-        GetLogLine,                // 0x08
-        SetControlLoopEnabled,     // 0x09
-        GetControlLoopEnabled,     // 0x0A
-        SetDecisionLoopEnabled,    // 0x0B
-        GetDecisionLoopEnabled,    // 0x0C
+        GetStatistics,             // 0x01
+        Reboot,                    // 0x02
+        GetNbLogLines,             // 0x03
+        GetLogLine,                // 0x04
+        SetControlMode,            // 0x05
+        GetControlMode,            // 0x06
     };
 
     static void Register(Dispatcher& dispatcher)

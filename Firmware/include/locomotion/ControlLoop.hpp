@@ -39,18 +39,44 @@ public:
     bool isRunning() const;
 
     /**
-     * @brief Sets the current motion provider to be used by the control loop.
-     * @param provider Pointer to the motion provider to set.
+     * @brief Sets the control mode of the robot.
+     * @param mode The control mode to set.
      * @return Error code indicating success or failure.
-     * @note The Control Loop takes ownership of the motion provider and will manage its lifecycle. Do not delete the motion provider after passing it to this function.
      */
-    Status setMotionProvider(MotionProvider* provider);
+    Status setControlMode(ControlMode mode);
+
+    /**
+     * @brief Gets the current control mode of the robot.
+     * @return The current control mode.
+     */
+    const ControlMode& getControlMode() const;
+
+    /**
+     * @brief Enables all legs and ears of the body smoothly, slowing down the joints to avoid sudden movements.
+     * @note This methods creates a new FreeRTOS task to handle the process. It will return immediately, run in background, and finish in [returnValue] seconds.
+     * @return Time estimate for the smooth enable process in seconds, -1 if an error occurred.
+     */
+    float enableSmooth();
+
+    /**
+     * @brief Disables all legs and ears of the body smoothly, moving into a safe position before disabling the joints.
+     * @note This methods creates a new FreeRTOS task to handle the process. It will return immediately, run in background, and finish in [returnValue] seconds.
+     * @return Time estimate for the smooth disable process in seconds, -1 if an error occurred.
+     */
+    float disableSmooth();
 
     /**
      * @brief Gets the current motion provider used by the control loop.
-     * @return Pointer to the current motion provider, nullptr if none is set.
+     * @return Pointer to the current motion provider, nullptr if none is set or the wrong type.
      */
-    MotionProvider* getMotionProvider() const { return motion_provider; }
+    template <typename T = MotionProvider>
+    T* getMotionProvider()
+    {
+        MotionProvider* mp = pending_motion_provider_flag ? pending_motion_provider : motion_provider;
+        if (!mp) return nullptr;
+        if (mp->getType() != T().getType()) return nullptr;
+        return static_cast<T*>(mp);
+    }
 
     /**
      * @brief Internal Task for Control loop at 50 Hz.
@@ -59,10 +85,19 @@ public:
     Status control_task();
     
 private:
+    /**
+     * @brief Sets the current motion provider to be used by the control loop.
+     * @param provider Pointer to the motion provider to set.
+     * @return Error code indicating success or failure.
+     * @note DO NOT USE THIS FUNCTION TO SET "TRADITIONAL" MOTION PROVIDERS. Use setControlMode() instead.
+     * @note The Control Loop takes ownership of the motion provider and will manage its lifecycle. Do not delete the motion provider after passing it to this function.
+     */
+    Status askMotionProvider(MotionProvider* provider);
+
     /// @brief Sets the current motion provider to be used by the control loop.
-    /// @param provider Pointer to the motion provider to set.
+    /// @note INTERNAL METHOD. NOT LIFE-CYCLE-SAFE. Use askMotionProvider() instead.
     /// @return Error code indicating success or failure.
-    Status set_motion_provider(MotionProvider* provider);
+    Status set_pending_motion_provider();
 
     /// @brief Creates the internal task for the control loop.
     /// @return Error code indicating success or failure.
@@ -78,4 +113,11 @@ private:
 
     /// @brief Current motion provider in use by the control loop.
     MotionProvider* motion_provider = nullptr;
+    /// @brief New motion provider to be set at the end of the current control loop tick.
+    MotionProvider* pending_motion_provider = nullptr;
+    /// @brief Flag to indicate that a new motion provider is pending to be set.
+    bool pending_motion_provider_flag = false;
+
+    /// @brief Current control mode of the robot (default : Body).
+    ControlMode control_mode = ControlMode::Body;
 };

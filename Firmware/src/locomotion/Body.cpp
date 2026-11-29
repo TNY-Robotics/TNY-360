@@ -1,10 +1,6 @@
 #include "locomotion/Body.hpp"
-#include "locomotion/providers/MPDeterministic.hpp"
-#include "locomotion/providers/MPAnimation.hpp"
-#include "locomotion/providers/MPAnimation/Animations.hpp"
 #include "drivers/PowerDriver.hpp"
 #include "settings/Settings.hpp"
-#include "locomotion/IPC.hpp"
 #include "common/config.hpp"
 #include "common/Log.hpp"
 #include "common/RPC.hpp"
@@ -86,12 +82,6 @@ Status Body::init()
         return err;
     }
 
-    // Initialize the IPC layer (for inter-core infos)
-    if (Status err = IPC::Init(); err != Status::Ok)
-    {
-        return err;
-    }
-
     // Initialize the RPC layer (for inter-core calls)
     if (Status err = RPC::Init(); err != Status::Ok)
     {
@@ -105,12 +95,6 @@ Status Body::deinit()
 {
     // Deinitialize the RPC layer
     if (Status err = RPC::DeInit(); err != Status::Ok)
-    {
-        return err;
-    }
-
-    // Deinitialize the IPC layer (for inter-core infos)
-    if (Status err = IPC::Deinit(); err != Status::Ok)
     {
         return err;
     }
@@ -251,42 +235,4 @@ Status Body::disable()
     }
 
     return Status::Ok;
-}
-
-float Body::enableSmooth()
-{
-    // TODO : Check if already enabled
-
-    enable();
-    Robot::GetInstance().getControlLoop().setMotionProvider((new MPAnimation(Animations::StandUp))->onFinished([]() {
-        Robot::GetInstance().getControlLoop().setMotionProvider(new MPDeterministic());
-    }));
-
-    // Calculate animation time
-    float totalTime = 0.0f;
-    for (const auto& frame : Animations::StandUp.frames)
-    {
-        totalTime += frame.duration;
-    }
-
-    return totalTime + 0.5f; // Add a small buffer time
-}
-
-float Body::disableSmooth()
-{
-    // TODO : Check if already disabled
-
-    Robot::GetInstance().getControlLoop().setMotionProvider((new MPAnimation(Animations::SitDown))->onFinished([]() {
-        Robot::GetInstance().getControlLoop().setMotionProvider(nullptr);
-        Robot::GetInstance().getBody().disable();
-    }));
-
-    // Calculate animation time
-    float totalTime = 0.0f;
-    for (const auto& frame : Animations::SitDown.frames)
-    {
-        totalTime += frame.duration;
-    }
-
-    return totalTime + 0.5f; // Add a small buffer time
 }

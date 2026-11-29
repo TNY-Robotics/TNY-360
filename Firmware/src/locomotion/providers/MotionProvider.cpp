@@ -38,9 +38,9 @@ Status MotionProvider::destroy()
     return Status::Ok;
 }
 
-Status MotionProvider::tick(float dt, const MotionState& state, const MotionIntent& input, MotionCommand& command)
+Status MotionProvider::tick(float dt)
 {
     if (!used) return Status::InvalidState; // not created yet
 
-    return onTick(dt, state, input, command);
+    return onTick(dt);
 }

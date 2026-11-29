@@ -24,6 +24,8 @@ public:
     MPAnimation(const AnimationSequence& animation);
     virtual ~MPAnimation() = default;
 
+    ControlMode getType() const override;
+
     /**
      * @brief Set a callback function to be called when the animation finishes playing.
      * @param callback The callback function to be called when the animation finishes.
@@ -38,7 +40,7 @@ protected:
     
     Status onDestroy() override;
 
-    Status onTick(float dt, const MotionState& state, const MotionIntent& input, MotionCommand& command) override;
+    Status onTick(float dt) override;
 
 private:
     AnimationSequence currentAnimation;

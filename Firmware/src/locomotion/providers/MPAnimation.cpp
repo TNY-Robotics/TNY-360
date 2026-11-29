@@ -1,11 +1,18 @@
 #include "locomotion/providers/MPAnimation.hpp"
 #include "common/Lerp.hpp"
 #include "common/Log.hpp"
+#include "common/utils.hpp"
 #include "Robot.hpp"
 
 MPAnimation::MPAnimation(const AnimationSequence& animation)
     : currentAnimation(animation)
 {
+}
+
+ControlMode MPAnimation::getType() const
+{
+    // Unknown because it shouldn't be used directly, it's a transition state
+    return ControlMode::Unknown;
 }
 
 MPAnimation* MPAnimation::onFinished(std::function<void()> callback)
@@ -42,7 +49,7 @@ Status MPAnimation::onDestroy()
     return Status::Ok;
 }
 
-Status MPAnimation::onTick(float dt, const MotionState& state, const MotionIntent& input, MotionCommand& command)
+Status MPAnimation::onTick(float dt)
 {
     if (currentFrameIndex >= currentAnimation.frames.size())
     {
@@ -54,14 +61,15 @@ Status MPAnimation::onTick(float dt, const MotionState& state, const MotionInten
     const auto& previousFrame = (currentFrameIndex > 0) ? currentAnimation.frames[currentFrameIndex - 1] : feedbackSnapshot;
 
     float blendFactor = (currentFrame.duration > 0.0f) ? (frameTimeElapsed / currentFrame.duration) : 1.0f;
-
-    command.ear_r_rad = Lerp::EaseInOut(previousFrame.jointState.ear_r_rad, currentFrame.jointState.ear_r_rad, blendFactor);
-    command.ear_l_rad = Lerp::EaseInOut(previousFrame.jointState.ear_l_rad, currentFrame.jointState.ear_l_rad, blendFactor);
+    
+    BodyJointState joint_state;
+    joint_state.ear_r_rad = Lerp::EaseInOut(previousFrame.jointState.ear_r_rad, currentFrame.jointState.ear_r_rad, blendFactor);
+    joint_state.ear_l_rad = Lerp::EaseInOut(previousFrame.jointState.ear_l_rad, currentFrame.jointState.ear_l_rad, blendFactor);
     for (int i = 0; i < 4; ++i)
     {
         for (int j = 0; j < 3; ++j)
         {
-            command.leg_joints[i].joint_angles_rad[j] = Lerp::EaseInOut(
+            joint_state.leg_joints[i].joint_angles_rad[j] = Lerp::EaseInOut(
                 previousFrame.jointState.leg_joints[i].joint_angles_rad[j],
                 currentFrame.jointState.leg_joints[i].joint_angles_rad[j],
                 blendFactor
@@ -74,6 +82,12 @@ Status MPAnimation::onTick(float dt, const MotionState& state, const MotionInten
     {
         currentFrameIndex++;
         frameTimeElapsed = 0.0f;
+    }
+
+    if (Status err = Robot::GetInstance().getBody().applyCommand(joint_state, dt); err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Failed to apply command with error: %s", StatusToString(err));
+        return err;
     }
     return Status::Ok;
 }

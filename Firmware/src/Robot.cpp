@@ -4,7 +4,7 @@
 #include "settings/Settings.hpp"
 #include "audio/SynthProvider.hpp"
 
-#include "locomotion/providers/MPDeterministic.hpp"
+#include "locomotion/providers/MPBody.hpp"
 #include "locomotion/providers/MPAnimation.hpp"
 
 Robot* Robot::instance = nullptr;
@@ -64,12 +64,6 @@ Status Robot::init()
         return err;
     }
 
-    // Initialize the decision loop
-    if (Status err = decision_loop.init(); err != Status::Ok)
-    {
-        return err;
-    }
-
     // Initialize the control loop
     if (Status err = control_loop.init(); err != Status::Ok)
     {
@@ -84,17 +78,6 @@ Status Robot::init()
 
 Status Robot::start()
 {
-    // Set default standing pose to avoid any weird position error or anything
-    decision_loop.askBodyPosition(0, 0, DEFAULT_BODY_HEIGHT_M);
-    decision_loop.askBodyRotation(0, 0, 0);
-    decision_loop.askBodyVelocity(0, 0, 0);
-
-    // Start the decision loop
-    if (Status err = decision_loop.start(); err != Status::Ok)
-    {
-        return err;
-    }
-
     // Start the control loop
     if (Status err = control_loop.start(); err != Status::Ok)
     {
@@ -124,12 +107,6 @@ Status Robot::stop()
         return err;
     }
 
-    // Stop the decision loop
-    if (Status err = decision_loop.stop(); err != Status::Ok)
-    {
-        return err;
-    }
-
     return Status::Ok;
 }
 
@@ -137,12 +114,6 @@ Status Robot::deinit()
 {
     // Deinitialize the control loop
     if (Status err = control_loop.deinit(); err != Status::Ok)
-    {
-        return err;
-    }
-
-    // Deinitialize the decision loop
-    if (Status err = decision_loop.deinit(); err != Status::Ok)
     {
         return err;
     }

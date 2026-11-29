@@ -1,13 +1,31 @@
-#include "locomotion/providers/MPDeterministic.hpp"
+#include "locomotion/providers/MPBody.hpp"
 #include "settings/Settings.hpp"
 #include "common/Log.hpp"
 #include "Robot.hpp"
 
-Status MPDeterministic::onCreate()
+ControlMode MPBody::getType() const
+{
+    return ControlMode::Body;
+}
+
+Status MPBody::setInput(const Input& input)
+{
+    input_data.set(input);
+    return Status::Ok;
+}
+
+Status MPBody::getLastInput(Input& input)
+{
+    if (!input_data.get(&input))
+        return Status::Failure;
+    return Status::Ok;
+}
+
+Status MPBody::onCreate()
 {
     rotation = Vec3f(0.f, 0.f, 0.f);
-    pid_roll = PID(2.0f, 2.5f, 0.0f);
-    pid_pitch = PID(2.0f, 2.5f, 0.0f);
+    pid_roll = PID(1.0f, 1.2f, 0.0f);
+    pid_pitch = PID(1.0f, 1.2f, 0.0f);
 
     // Initialize kinematics engine with the right config
     kinematicsEngine = KinematicsEngine(KinematicsEngine::KinematicsConfig{
@@ -27,7 +45,7 @@ Status MPDeterministic::onCreate()
     return Status::Ok;
 }
 
-Status MPDeterministic::onReset()
+Status MPBody::onReset()
 {
     rotation = Vec3f(0.f, 0.f, 0.f);
     pid_roll.reset();
@@ -36,13 +54,23 @@ Status MPDeterministic::onReset()
     return Status::Ok;
 }
 
-Status MPDeterministic::onDestroy()
+Status MPBody::onDestroy()
 {
     return Status::Ok;
 }
 
-Status MPDeterministic::onTick(float dt, const MotionState& state, const MotionIntent& input, MotionCommand& command)
+Status MPBody::onTick(float dt)
 {
+    /// Get the current state of the robot
+
+    Quatf orientation = Robot::GetInstance().getBody().getIMU()->getOrientation();
+    Input input;
+    if (!input_data.get(&input))
+    {
+        LOG_ERROR(TAG, "Failed to get input data from threadsafe container");
+        return Status::Failure;
+    }
+
     /// 1 - Dumb gait planning
 
     gaitPlanner.setVelocityCommand(input.body_vel.x, input.body_vel.y, input.body_vel.z);
@@ -56,9 +84,9 @@ Status MPDeterministic::onTick(float dt, const MotionState& state, const MotionI
 
     /// 2 - IMU Stabilization
 
-    const Vec3f& orient = state.orientation.toEulerAngles();
-    rotation.x -= pid_roll.compute(0.f, orient.x, CONTROL_LOOP_DT_S) * 0.01f;
-    rotation.y -= pid_pitch.compute(0.f, orient.y, CONTROL_LOOP_DT_S) * 0.01f;
+    const Vec3f& orient = orientation.toEulerAngles();
+    rotation.x -= pid_roll.compute(0.f, orient.x, dt) * 0.01f;
+    rotation.y -= pid_pitch.compute(0.f, orient.y, dt) * 0.01f;
     
     Vec3f position = Quatf::FromEulerAngles(Vec3f(-rotation.x, -rotation.y, 0.f)).rotate(input.body_pos);
     body_state.body_pos = position;
@@ -70,9 +98,18 @@ Status MPDeterministic::onTick(float dt, const MotionState& state, const MotionI
 
     /// 3 - Compute IK
 
-    if (Status err = kinematicsEngine.computeBodyIK(body_state, command); err != Status::Ok)
+    BodyJointState joint_state;
+    if (Status err = kinematicsEngine.computeBodyIK(body_state, joint_state); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Kinematics engine failed to compute IK with error: %s", StatusToString(err));
+        return err;
+    }
+
+    /// 4 - Apply the command to the body
+
+    if (Status err = Robot::GetInstance().getBody().applyCommand(joint_state, dt); err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Failed to apply command with error: %s", StatusToString(err));
         return err;
     }
 

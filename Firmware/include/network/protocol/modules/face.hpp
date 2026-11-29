@@ -26,7 +26,7 @@ namespace Face
         ::Face::EyesInfo eyes_info;
         if (Status s = reader.read(eyes_info); s != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
 

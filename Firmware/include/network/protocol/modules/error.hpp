@@ -9,10 +9,10 @@ namespace Protocol
 {
 namespace Error
 {
-    constexpr uint8_t MODULE_ID = 0x13;
+    constexpr uint8_t MODULE_ID = 0x01;
 
     /** <API_REF>
-     * @module error 0x13
+     * @module error 0x01
      * @action getErrorCount 0x00
      * @desc Gets the number of errors.
      * @result count uint16 The number of errors.
@@ -25,7 +25,7 @@ namespace Error
     }
 
     /** <API_REF>
-     * @module error 0x13
+     * @module error 0x01
      * @action getErrorEventByIndex 0x01
      * @desc Gets the error event at the specified index.
      * @arg index uint16 The index of the error event to retrieve (0 is the most recent event).
@@ -39,7 +39,7 @@ namespace Error
         uint16_t index;
         if (reader.read(index) != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
 
@@ -48,7 +48,7 @@ namespace Error
     }
 
     /** <API_REF>
-     * @module error 0x13
+     * @module error 0x01
      * @action getErrorEventById 0x02
      * @desc Gets the error event with the specified event ID.
      * @arg event_id uint16 The event ID of the error event to retrieve.
@@ -62,7 +62,7 @@ namespace Error
         uint16_t eventId;
         if (reader.read(eventId) != Status::Ok)
         {
-            ctx.respond(ResponseStatus::InvalidParameters);
+            ctx.respond(ResponseStatus::InvalidArgs);
             return;
         }
 
@@ -71,7 +71,7 @@ namespace Error
     }
 
     /** <API_REF>
-     * @module error 0x13
+     * @module error 0x01
      * @action clearErrorEvents 0x03
      * @desc Clears all error events.
      * @impl done

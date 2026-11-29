@@ -1,4 +1,4 @@
-#include "locomotion/providers/MPDeterministic/GaitPlanner.hpp"
+#include "locomotion/providers/MPBody/GaitPlanner.hpp"
 #include "common/Log.hpp"
 #include "Robot.hpp"
 #include <cmath>

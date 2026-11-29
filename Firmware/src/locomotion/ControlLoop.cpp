@@ -1,12 +1,15 @@
 #include "locomotion/ControlLoop.hpp"
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
-#include "Robot.hpp"
-#include "common/Log.hpp"
-#include "common/RPC.hpp"
-#include "common/config.hpp"
+#include "locomotion/providers/MPBody.hpp"
+#include "locomotion/providers/MPAnimation.hpp"
+#include "locomotion/providers/MPAnimation/Animations.hpp"
 #include "drivers/AnalogDriver.hpp"
 #include "drivers/MotorDriver.hpp"
+#include "common/config.hpp"
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#include "common/Log.hpp"
+#include "common/RPC.hpp"
+#include "Robot.hpp"
 
 TaskHandle_t timer_task_handle;
 bool running = false;
@@ -171,23 +174,101 @@ bool ControlLoop::isRunning() const
     return running;
 }
 
-Status ControlLoop::setMotionProvider(MotionProvider* provider)
+Status ControlLoop::setControlMode(ControlMode mode)
 {
     if (!initialized) return Status::InvalidState;
+    if (mode < ControlMode::Unknown || mode > ControlMode::Motors) return Status::InvalidParameters;
+    if (mode == control_mode) return Status::Ok; // no change
     
-    // Whether we are on the REFLEX core, or we are on the BRAIN core
-    // We want to set the new motion provider at the end of the current control loop tick
-    // (and the RPC calls are executed at the end of the control loop tick)
-    // NOTE : Yes, this is a "dirty" trick, but is it really worth it to do it in an other way ?
-    RPC::ExecuteThreadSafe<Status>([this, provider]() {
-        return set_motion_provider(provider);
-    }, [](Status s) {});
+    switch (mode)
+    {
+        case ControlMode::Body:
+            if (Status err = askMotionProvider(new MPBody()); err != Status::Ok)
+                return err;
+            break;
+        default:
+            if (Status err = askMotionProvider(nullptr); err != Status::Ok)
+                return err;
+            mode = ControlMode::Unknown; // fallback to unknown if not handled
+            break;
+    }
+
+    // TODO : Add the other control modes (Legs, Joints, Motors)
+
+    control_mode = mode;
     return Status::Ok;
 }
 
-Status ControlLoop::set_motion_provider(MotionProvider* provider)
+const ControlMode& ControlLoop::getControlMode() const
+{
+    return control_mode;
+}
+
+float ControlLoop::enableSmooth()
+{
+    // TODO : Check if already enabled
+
+    Robot::GetInstance().getBody().enable();
+    // Play the stand up animation
+    Robot::GetInstance().getControlLoop().askMotionProvider((new MPAnimation(Animations::StandUp))->onFinished([]() {
+        // When finished, set back the previous motion provider
+        Robot::GetInstance().getControlLoop().setControlMode(Robot::GetInstance().getControlLoop().getControlMode());
+    }));
+
+    // Calculate animation time
+    float totalTime = 0.0f;
+    for (const auto& frame : Animations::StandUp.frames)
+    {
+        totalTime += frame.duration;
+    }
+
+    return totalTime + 0.5f; // Add a small buffer time
+}
+
+float ControlLoop::disableSmooth()
+{
+    // TODO : Check if already disabled
+
+    // Play the sit down animation
+    Robot::GetInstance().getControlLoop().askMotionProvider((new MPAnimation(Animations::SitDown))->onFinished([]() {
+        // When finished, delete all motion providers and disable the body
+        Robot::GetInstance().getControlLoop().askMotionProvider(nullptr);
+        Robot::GetInstance().getBody().disable();
+    }));
+
+    // Calculate animation time
+    float totalTime = 0.0f;
+    for (const auto& frame : Animations::SitDown.frames)
+    {
+        totalTime += frame.duration;
+    }
+
+    return totalTime + 0.5f; // Add a small buffer time
+}
+
+Status ControlLoop::askMotionProvider(MotionProvider* provider)
 {
     if (!initialized) return Status::InvalidState;
+
+    // If there's a pending motion provider, destroy it
+    if (pending_motion_provider != nullptr)
+    {
+        pending_motion_provider->destroy();
+        delete pending_motion_provider;
+        pending_motion_provider = nullptr;
+    }
+
+    // Set the new motion provider as pending
+    pending_motion_provider = provider;
+    pending_motion_provider_flag = true;
+
+    return Status::Ok;
+}
+
+Status ControlLoop::set_pending_motion_provider()
+{
+    if (!pending_motion_provider_flag) return Status::Ok; // nothing to do
+    pending_motion_provider_flag = false; // reset the flag
 
     // if there's a motion provider, remove it
     if (motion_provider != nullptr)
@@ -201,7 +282,8 @@ Status ControlLoop::set_motion_provider(MotionProvider* provider)
     }
 
     // then, add the new motion provider
-    motion_provider = provider;
+    motion_provider = pending_motion_provider;
+    pending_motion_provider = nullptr;
     if (motion_provider != nullptr)
     {
         if (Status err = motion_provider->create(); err != Status::Ok)
@@ -209,7 +291,7 @@ Status ControlLoop::set_motion_provider(MotionProvider* provider)
             return err;
         }
     }
-
+    // NOET : if nullptr, will disable the body in the next control loop tick
 
     return Status::Ok;
 }
@@ -245,6 +327,71 @@ Status ControlLoop::create_internal_task()
         // ErrorHandle(ErrorStruct::ControlLoopInitFailed);
         return Status::Failure;
     }
+
+    return Status::Ok;
+}
+
+Status ControlLoop::control_task()
+{
+    /*** STATE ESTIMATION - READ ALL SENSORS ***/
+    // Read the ADC channels
+    if (Status err = AnalogDriver::ReadAllChannels(); err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Error reading all ADC channels");
+    }
+
+    // Estimate body state from new IMU and Analog data (calls Legs, Joint, IMU estimateState functions)
+    if (Status err = Robot::GetInstance().getBody().estimateState(CONTROL_LOOP_DT_S); err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Error estimating body state");
+    }
+    
+    /*** MOTION PROVIDER EXECUTION ***/
+
+    if (motion_provider != nullptr)
+    {
+        // Execute the motion provider to get the desired joint angles
+        if (Status err = motion_provider->tick(CONTROL_LOOP_DT_S); err != Status::Ok)
+        {
+            LOG_ERROR(TAG, "Error [%s] executing motion provider, destroying it", StatusToString(err));
+            motion_provider->destroy();
+            delete motion_provider;
+            motion_provider = nullptr;
+        }
+    }
+    if (motion_provider == nullptr)
+    {
+        // No motion provider ? DISABLE (SAFETY FIRST)
+        MotorDriver::DisableAllMotors();
+        for (int i = 0; i < (int)Joint::Id::Count; i++)
+        {
+            Joint* joint = Joint::GetJoint((Joint::Id)i);
+            if (joint) joint->disable();
+        }
+    }
+
+    /*** SEND EVERYTHING ***/
+    
+    // Send the new motor values
+    if (Status err = MotorDriver::SendData(); err != Status::Ok)
+    {
+    LOG_ERROR(TAG, "Error sending MotorDriver data with error: %s", StatusToString(err));
+        // TODO : Register Error event
+        return err;
+    }
+
+    /*** OTHER TASKS ***/
+
+    // change provider if there's a pending one
+    if (Status err = set_pending_motion_provider(); err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Error setting pending motion provider with error: %s", StatusToString(err));
+        // TODO : Register Error event
+        return err;
+    }
+    
+    // All done, we can execute pending jobs if there's any (Handle RPC Calls)
+    RPC::Process_Core1();
 
     return Status::Ok;
 }

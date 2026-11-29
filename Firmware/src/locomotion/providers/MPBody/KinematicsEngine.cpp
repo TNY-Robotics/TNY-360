@@ -1,4 +1,4 @@
-#include "locomotion/providers/MPDeterministic/KinematicsEngine.hpp"
+#include "locomotion/providers/MPBody/KinematicsEngine.hpp"
 #include <cmath>
 #include "common/Log.hpp"
 

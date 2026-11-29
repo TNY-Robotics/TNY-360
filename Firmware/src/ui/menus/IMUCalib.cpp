@@ -34,7 +34,7 @@ bool MenuIMUCalib::onSelect()
     }
 
     // Disable motors, stop control loop, and then start calibration
-    float delay = Robot::GetInstance().getBody().disableSmooth();
+    float delay = Robot::GetInstance().getControlLoop().disableSmooth();
     vTaskDelay(pdMS_TO_TICKS(delay * 1000)); // Wait for smooth disable to complete
     if (Robot::GetInstance().getControlLoop().isRunning())
     {

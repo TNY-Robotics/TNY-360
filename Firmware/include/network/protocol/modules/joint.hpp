@@ -19,7 +19,7 @@ namespace Joint
      * @desc Sets the enabled state of a joint.
      * @arg joint_id uint8 ID of the joint to set the enabled state for.
      * @arg enabled bool Whether to enable (true) or disable (false) the joint.
-     * @impl done
+     * @impl nope
      */
     static void SetEnabled(const RequestContext& ctx, const uint8_t* payload)
     {
@@ -28,21 +28,21 @@ namespace Joint
         // uint8_t jointId;
         // if (reader.read(jointId) != Status::Ok || jointId >= (int) ::Joint::Id::Count)
         // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
+        //     ctx.respond(ResponseStatus::InvalidArgs);
         //     return;
         // }
 
         // bool enabled;
         // if (reader.read(enabled) != Status::Ok)
         // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
+        //     ctx.respond(ResponseStatus::InvalidArgs);
         //     return;
         // }
 
         // ::Joint* joint = ::Joint::GetJoint((::Joint::Id) jointId);
         // if (joint == nullptr)
         // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
+        //     ctx.respond(ResponseStatus::InvalidArgs);
         //     return;
         // }
 
@@ -53,9 +53,10 @@ namespace Joint
         //     return err;
         // }, [ctx](Status err){
         //     if (err != Status::Ok)
-        //         ctx.respond(ResponseStatus::InvalidParameters);
+        //         ctx.respond(ResponseStatus::InvalidArgs);
         //     else ctx.respond(ResponseStatus::Ok);
         // });
+        ctx.respond(ResponseStatus::NotImplemented);
     }
 
     /** <API_REF>
@@ -64,7 +65,7 @@ namespace Joint
      * @desc Gets the enabled state of a joint.
      * @arg joint_id uint8 ID of the joint to get the enabled state for.
      * @result enabled bool Whether the joint is currently enabled.
-     * @impl done
+     * @impl nope
      */
     static void GetEnabled(const RequestContext& ctx, const uint8_t* payload)
     {
@@ -73,14 +74,14 @@ namespace Joint
         // uint8_t jointId;
         // if (reader.read(jointId) != Status::Ok || jointId >= (int) ::Joint::Id::Count)
         // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
+        //     ctx.respond(ResponseStatus::InvalidArgs);
         //     return;
         // }
 
         // ::Joint* joint = ::Joint::GetJoint((::Joint::Id) jointId);
         // if (joint == nullptr)
         // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
+        //     ctx.respond(ResponseStatus::InvalidArgs);
         //     return;
         // }
 
@@ -89,36 +90,38 @@ namespace Joint
         // }, [ctx](bool enabled){
         //     ctx.respond(ResponseStatus::Ok, (uint8_t*) &enabled, sizeof(enabled));
         // });
+        ctx.respond(ResponseStatus::NotImplemented);
     }
 
     /** <API_REF>
      * @module joint 0x05
-     * @action setAngle 0x02
+     * @action setTargetAngle 0x02
      * @desc Sets the target angle of a joint.
      * @arg joint_id uint8 ID of the joint to set the target angle for.
      * @arg angle float32 Target angle in radians.
-     * @impl done
+     * @impl nope
      */
-    static void SetAngle(const RequestContext& ctx, const uint8_t* payload)
+    static void SetTargetAngle(const RequestContext& ctx, const uint8_t* payload)
     {
         BinaryReader reader(payload, ctx.expected_len);
 
         // uint8_t jointId;
         // if (reader.read(jointId) != Status::Ok || jointId >= (int) ::Joint::Id::Count)
         // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
+        //     ctx.respond(ResponseStatus::InvalidArgs);
         //     return;
         // }
 
         // float angle;
         // if (reader.read(angle) != Status::Ok)
         // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
+        //     ctx.respond(ResponseStatus::InvalidArgs);
         //     return;
         // }
 
         // // Robot::GetInstance().getDecisionLoop().askJointAngle((::Joint::Id) jointId, angle);
         // ctx.respond(ResponseStatus::Ok);
+        ctx.respond(ResponseStatus::NotImplemented);
     }
 
     /** <API_REF>
@@ -127,7 +130,7 @@ namespace Joint
      * @desc Gets the target angle of a joint.
      * @arg joint_id uint8 ID of the joint to get the target angle for.
      * @result angle float32 Target angle in radians.
-     * @impl done
+     * @impl nope
      */
     static void GetTargetAngle(const RequestContext& ctx, const uint8_t* payload)
     {
@@ -136,110 +139,83 @@ namespace Joint
         // uint8_t jointId;
         // if (reader.read(jointId) != Status::Ok || jointId >= (int) ::Joint::Id::Count)
         // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
+        //     ctx.respond(ResponseStatus::InvalidArgs);
         //     return;
         // }
         
         // ::Joint* joint = ::Joint::GetJoint((::Joint::Id) jointId);
         // if (joint == nullptr)
         // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
+        //     ctx.respond(ResponseStatus::InvalidArgs);
         //     return;
         // }
 
         // float targetAngle = Robot::GetInstance().getDecisionLoop().getRobotState().joints[(int) jointId].target_angle_rad;
         // ctx.respond(ResponseStatus::Ok, (uint8_t*) &targetAngle, sizeof(targetAngle));
+        ctx.respond(ResponseStatus::NotImplemented);
     }
 
     /** <API_REF>
     * @module joint 0x05
-    * @action getFeedbackAngle 0x04
-    * @desc Gets the feedback angle of a joint.
-    * @arg joint_id uint8 ID of the joint to get the feedback angle for.
-    * @result angle float32 Feedback angle in radians.
-    * @impl done
+    * @action getCurrentAngle 0x04
+    * @desc Gets the current angle of a joint.
+    * @arg joint_id uint8 ID of the joint to get the current angle for.
+    * @result angle float32 current angle in radians.
+    * @impl nope
     */
-    static void GetFeedbackAngle(const RequestContext& ctx, const uint8_t* payload)
+    static void GetCurrentAngle(const RequestContext& ctx, const uint8_t* payload)
     {
         BinaryReader reader(payload, ctx.expected_len);
 
         // uint8_t jointId;
         // if (reader.read(jointId) != Status::Ok || jointId >= (int) ::Joint::Id::Count)
         // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
+        //     ctx.respond(ResponseStatus::InvalidArgs);
         //     return;
         // }
 
         // float feedbackAngle = Robot::GetInstance().getDecisionLoop().getRobotState().joints[(int) jointId].feedback_angle_rad;
         // ctx.respond(ResponseStatus::Ok, (uint8_t*) &feedbackAngle, sizeof(feedbackAngle));
-    }
-
-    /** <API_REF>
-    * @module joint 0x05
-    * @action getModelAngle 0x05
-    * @desc Gets the model angle of a joint.
-    * @arg joint_id uint8 ID of the joint to get the model angle for.
-    * @result angle float32 Model angle in radians.
-    * @impl done
-    */
-    static void GetModelAngle(const RequestContext& ctx, const uint8_t* payload)
-    {
-        BinaryReader reader(payload, ctx.expected_len);
-
-        // uint8_t jointId;
-        // if (reader.read(jointId) != Status::Ok || jointId >= (int) ::Joint::Id::Count)
-        // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
-        //     return;
-        // }
-
-        // ::Joint* joint = ::Joint::GetJoint((::Joint::Id) jointId);
-        // if (joint == nullptr)
-        // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
-        //     return;
-        // }
-
-        // float modelAngle = Robot::GetInstance().getDecisionLoop().getRobotState().joints[(int) jointId].model_angle_rad;
-        // ctx.respond(ResponseStatus::Ok, (uint8_t*) &modelAngle, sizeof(modelAngle));
+        ctx.respond(ResponseStatus::NotImplemented);
     }
 
     /** <API_REF>
      * @module joint 0x05
-     * @action getEstimatedAngle 0x06
-     * @desc Gets the estimated angle of a joint.
-     * @arg joint_id uint8 ID of the joint to get the estimated angle for.
-     * @result angle float32 Estimated angle in radians.
-     * @impl done
+     * @action getJointConfig 0x05
+     * @desc Gets the configuration of a joint.
+     * @arg joint_id uint8 ID of the joint to get the configuration for.
+     * @result config JointConfig Configuration of the joint.
+     * @impl nope
      */
-    static void GetEstimatedAngle(const RequestContext& ctx, const uint8_t* payload)
+    static void GetJointConfig(const RequestContext& ctx, const uint8_t* payload)
     {
         BinaryReader reader(payload, ctx.expected_len);
 
         // uint8_t jointId;
         // if (reader.read(jointId) != Status::Ok || jointId >= (int) ::Joint::Id::Count)
         // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
+        //     ctx.respond(ResponseStatus::InvalidArgs);
         //     return;
         // }
 
         // ::Joint* joint = ::Joint::GetJoint((::Joint::Id) jointId);
         // if (joint == nullptr)
         // {
-        //     ctx.respond(ResponseStatus::InvalidParameters);
+        //     ctx.respond(ResponseStatus::InvalidArgs);
         //     return;
         // }
 
-        // float estimatedAngle = Robot::GetInstance().getDecisionLoop().getRobotState().joints[(int) jointId].estimated_angle_rad;
-        // ctx.respond(ResponseStatus::Ok, (uint8_t*) &estimatedAngle, sizeof(estimatedAngle));
+        // const JointConfig& config = joint->getConfig();
+        // ctx.respond(ResponseStatus::Ok, (uint8_t*) &config, sizeof(config));
+        ctx.respond(ResponseStatus::NotImplemented);
     }
 
     /** <API_REF>
      * @module joint 0x05
-     * @action setJointAngles 0x07
+     * @action setJointAngles 0x06
      * @desc Sets the target angles of all joints at once.
      * @arg angles float32[14] Target angles for all joints in radians (order: LF hip, LF knee, LF ankle, RF hip, RF knee, RF ankle, LH hip, LH knee, LH ankle, RH hip, RH knee, RH ankle).
-     * @impl done
+     * @impl nope
      */
     static void SetJointAngles(const RequestContext& ctx, const uint8_t* payload)
     {
@@ -250,7 +226,7 @@ namespace Joint
         // {
         //     if (reader.read(angles[i]) != Status::Ok)
         //     {
-        //         ctx.respond(ResponseStatus::InvalidParameters);
+        //         ctx.respond(ResponseStatus::InvalidArgs);
         //         return;
         //     }
         // }
@@ -259,19 +235,20 @@ namespace Joint
         // {
         //     if (Robot::GetInstance().getDecisionLoop().askJointAngle((::Joint::Id) i, angles[i]) != Status::Ok)
         //     {
-        //         ctx.respond(ResponseStatus::InvalidParameters);
+        //         ctx.respond(ResponseStatus::InvalidArgs);
         //         return;
         //     }
         // }
         // ctx.respond(ResponseStatus::Ok);
+        ctx.respond(ResponseStatus::NotImplemented);
     }
 
     /** <API_REF>
      * @module joint 0x05
-     * @action getJointAngles 0x08
+     * @action getJointAngles 0x07
      * @desc Gets the feedback angles of all joints at once.
      * @result angles float32[14] Feedback angles for all joints in radians (order: LF hip, LF knee, LF ankle, RF hip, RF knee, RF ankle, LH hip, LH knee, LH ankle, RH hip, RH knee, RH ankle).
-     * @impl done
+     * @impl nope
      */
     static void GetJointAngles(const RequestContext& ctx, const uint8_t* payload)
     {
@@ -281,19 +258,19 @@ namespace Joint
         //     angles[i] = Robot::GetInstance().getDecisionLoop().getRobotState().joints[i].feedback_angle_rad;
         // }
         // ctx.respond(ResponseStatus::Ok, (uint8_t*) angles, sizeof(angles));
+        ctx.respond(ResponseStatus::NotImplemented);
     }
 
 
     static ActionCallback actions[] = {
         SetEnabled,                // 0x00
         GetEnabled,                // 0x01
-        SetAngle,                  // 0x02
+        SetTargetAngle,            // 0x02
         GetTargetAngle,            // 0x03
-        GetFeedbackAngle,          // 0x04
-        GetModelAngle,             // 0x05
-        GetEstimatedAngle,         // 0x06
-        SetJointAngles,            // 0x07
-        GetJointAngles             // 0x08
+        GetCurrentAngle,           // 0x04
+        GetJointConfig,            // 0x05
+        SetJointAngles,            // 0x06
+        GetJointAngles             // 0x07
     };
 
     static void Register(Dispatcher& dispatcher)
