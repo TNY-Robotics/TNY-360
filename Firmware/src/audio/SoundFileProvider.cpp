@@ -52,7 +52,7 @@ Status SoundFileProvider::loadFromFile(const char* filepath)
     {
         LOG_ERROR(TAG, "File '%s' too small to be a valid WAV audio file (%u bytes)", filepath, content_size);
         cleanup();
-        return Status::InvalidParameters;
+        return Status::InvalidArgs;
     }
 
     file_content = static_cast<char*>(malloc(content_size));

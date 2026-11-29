@@ -155,7 +155,7 @@ namespace LED
     Status SetColor(Id id, Color color)
     {
         if (!is_initialized) return Status::InvalidState;
-        if (id >= LED_COUNT) return Status::InvalidParameters;
+        if (id >= LED_COUNT) return Status::InvalidArgs;
 
         target_pixels[id * 3 + 0] = color.g; // WS2812 expects GRB order
         target_pixels[id * 3 + 1] = color.r;
@@ -169,7 +169,7 @@ namespace LED
     Status SetColor(Id id, Color color, float duration_s)
     {
         if (!is_initialized) return Status::InvalidState;
-        if (id >= LED_COUNT) return Status::InvalidParameters;
+        if (id >= LED_COUNT) return Status::InvalidArgs;
 
         const float updates_count = duration_s * 1000.0f / static_cast<float>(UPDATE_TASK_INTERVAL_MS);
         if (updates_count <= 0.0f) return SetColor(id, color); // apply immediately
@@ -237,7 +237,7 @@ namespace LED
     Status GetColor(Id id, Color* outColor)
     {
         if (!is_initialized) return Status::InvalidState;
-        if (id >= LED_COUNT || outColor == nullptr) return Status::InvalidParameters;
+        if (id >= LED_COUNT || outColor == nullptr) return Status::InvalidArgs;
 
         outColor->g = target_pixels[id * 3 + 0]; // WS2812 stores in GRB order
         outColor->r = target_pixels[id * 3 + 1];
@@ -248,7 +248,7 @@ namespace LED
     Status GetColors(Color* outColors)
     {
         if (!is_initialized) return Status::InvalidState;
-        if (outColors == nullptr) return Status::InvalidParameters;
+        if (outColors == nullptr) return Status::InvalidArgs;
 
         for (Id i = 0; i < LED_COUNT; ++i)
         {
@@ -262,12 +262,12 @@ namespace LED
     Status GetColors(const Id ids[], Color* outColors, uint8_t count)
     {
         if (!is_initialized) return Status::InvalidState;
-        if (ids == nullptr || outColors == nullptr) return Status::InvalidParameters;
+        if (ids == nullptr || outColors == nullptr) return Status::InvalidArgs;
 
         for (uint8_t i = 0; i < count; ++i)
         {
             Id id = ids[i];
-            if (id >= LED_COUNT) return Status::InvalidParameters;
+            if (id >= LED_COUNT) return Status::InvalidArgs;
             outColors[i].g = target_pixels[id * 3 + 0]; // WS2812 stores in GRB order
             outColors[i].r = target_pixels[id * 3 + 1];
             outColors[i].b = target_pixels[id * 3 + 2];

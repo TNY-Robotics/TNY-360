@@ -5,7 +5,7 @@ const char* StatusToString(Status status)
     switch (status)
     {
         case Status::Ok: return "Ok";
-        case Status::InvalidParameters: return "InvalidParameters";
+        case Status::InvalidArgs: return "InvalidParameters";
         case Status::InvalidState: return "InvalidState";
         case Status::NotFound: return "NotFound";
         case Status::NoMemory: return "NoMemory";

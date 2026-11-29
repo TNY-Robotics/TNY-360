@@ -113,14 +113,14 @@ namespace MotorDriver
         if (id >= CHANNEL_COUNT)
         {
             LOG_ERROR(TAG, "Invalid motor ID: %d", id);
-            return Status::InvalidParameters;
+            return Status::InvalidArgs;
         }
 
         uint16_t pwm = DC_TO_PWM(duty_cycle);
         if (pwm > 4096)
         {
             LOG_ERROR(TAG, "Invalid duty cycle value: %f", duty_cycle);
-            return Status::InvalidParameters;
+            return Status::InvalidArgs;
         }
 
         pwm_buffer[id] = pwm;
@@ -138,7 +138,7 @@ namespace MotorDriver
         if (id >= CHANNEL_COUNT)
         {
             LOG_ERROR(TAG, "Invalid motor ID: %d", id);
-            return Status::InvalidParameters;
+            return Status::InvalidArgs;
         }
 
         duty_cycle = PWM_TO_DC(pwm_buffer[id]);

@@ -85,7 +85,7 @@ namespace LittleFS
     Status GetFileSize(const char* path, size_t& size)
     {
         if (!initialized) return Status::InvalidState;
-        if (path == nullptr) return Status::InvalidParameters;
+        if (path == nullptr) return Status::InvalidArgs;
 
         struct stat st;
         if (stat(path, &st) != 0)
@@ -103,7 +103,7 @@ namespace LittleFS
         LOG_SCOPE(TAG, "LittleFS::ReadFile");
 
         if (!initialized) return Status::InvalidState;
-        if (path == nullptr || buffer == nullptr) return Status::InvalidParameters;
+        if (path == nullptr || buffer == nullptr) return Status::InvalidArgs;
 
         FILE* file = fopen(path, "rb");
         if (file == nullptr)
@@ -129,7 +129,7 @@ namespace LittleFS
         LOG_SCOPE(TAG, "LittleFS::WriteFile");
 
         if (!initialized) return Status::InvalidState;
-        if (path == nullptr || data == nullptr) return Status::InvalidParameters;
+        if (path == nullptr || data == nullptr) return Status::InvalidArgs;
 
         FILE* file = fopen(path, "wb");
         if (file == nullptr)

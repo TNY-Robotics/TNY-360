@@ -320,7 +320,7 @@ namespace MotorCalibration
         }
 
         // Now that we are initialized, load the calibration data for the specified joint
-        if (joint >= Joint::Id::Count) return Status::InvalidParameters;
+        if (joint >= Joint::Id::Count) return Status::InvalidArgs;
 
         if (Status err = internal::load_calibration_data(joint); err != Status::Ok)
         {
@@ -345,7 +345,7 @@ namespace MotorCalibration
     Status StartJointCalibration(Joint::Id joint_id)
     {
         if (!internal::initialized) return Status::InvalidState;
-        if (joint_id >= Joint::Id::Count) return Status::InvalidParameters;
+        if (joint_id >= Joint::Id::Count) return Status::InvalidArgs;
         if (internal::calibration_task_handle || internal::current_calibration_state.running)
             return Status::InvalidState; // Calibration already running
 
@@ -512,7 +512,7 @@ task_cleanup:
     Status SetJointCalibrationData(Joint::Id joint, CalibrationData& data, bool save)
     {
         if (!internal::initialized) return Status::InvalidState;
-        if (joint >= Joint::Id::Count) return Status::InvalidParameters;
+        if (joint >= Joint::Id::Count) return Status::InvalidArgs;
 
         internal::calibration_data_registry[(int)joint] = data;
         internal::calibration_state_registry[(int)joint] = JointCalibrationState::CALIBRATED;
@@ -528,7 +528,7 @@ task_cleanup:
     Status DeleteJointCalibrationData(Joint::Id joint, bool save)
     {
         if (!internal::initialized) return Status::InvalidState;
-        if (joint >= Joint::Id::Count) return Status::InvalidParameters;
+        if (joint >= Joint::Id::Count) return Status::InvalidArgs;
         
         Joint* joint_ptr = Joint::GetJoint(joint);
         if (!joint_ptr)

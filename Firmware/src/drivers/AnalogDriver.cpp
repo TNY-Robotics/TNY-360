@@ -178,7 +178,7 @@ namespace AnalogDriver
         if (id >= CHANNEL_COUNT)
         {
             LOG_ERROR(TAG, "GetVoltage: Invalid channel id %d", id);
-            return Status::InvalidParameters;
+            return Status::InvalidArgs;
         }
 
         outVoltage = voltages_buffer[id];
@@ -202,7 +202,7 @@ namespace AnalogDriver
             if (id >= CHANNEL_COUNT)
             {
                 LOG_ERROR(TAG, "GetVoltages: Invalid channel id %d", id);
-                return Status::InvalidParameters;
+                return Status::InvalidArgs;
             }
             outVoltages[i] = voltages_buffer[id];
         }

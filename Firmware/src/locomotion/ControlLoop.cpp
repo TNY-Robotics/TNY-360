@@ -177,7 +177,7 @@ bool ControlLoop::isRunning() const
 Status ControlLoop::setControlMode(ControlMode mode)
 {
     if (!initialized) return Status::InvalidState;
-    if (mode < ControlMode::Unknown || mode > ControlMode::Motors) return Status::InvalidParameters;
+    if (mode < ControlMode::Unknown || mode > ControlMode::Motors) return Status::InvalidArgs;
     if (mode == control_mode) return Status::Ok; // no change
     
     switch (mode)

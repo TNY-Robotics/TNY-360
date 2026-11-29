@@ -240,7 +240,7 @@ Status WiFiManager::connectToAP(const char* _ssid, const char* _password, bool s
                 LOG_WARNING(TAG, "No stored Wi-Fi credentials found, falling back to AP mode");
                 return startAP();
             }
-            else return Status::InvalidParameters;
+            else return Status::InvalidArgs;
         }
         return __connect_to_ap(stored_credentials.ssid, stored_credentials.password, false, fallback_to_ap);
     }
@@ -312,7 +312,7 @@ Status WiFiManager::startAP(const char* _ssid, const char* _password)
     if (!_ssid || strlen(_ssid) == 0 || !_password)
     {
         LOG_ERROR(TAG, "startAP called with invalid parameters: ssid='%s', password='%s'", _ssid ? _ssid : "null", _password ? _password : "null");
-        return Status::InvalidParameters;
+        return Status::InvalidArgs;
     }
 
     return __start_ap(_ssid, _password);

@@ -102,7 +102,7 @@ namespace NVS
 
         if (!namespace_name || !out_handle)
         {
-            return Status::InvalidParameters;
+            return Status::InvalidArgs;
         }
 
         nvs_handle_t nvs_handle;

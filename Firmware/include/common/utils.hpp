@@ -10,7 +10,7 @@
 enum class Status: uint8_t
 {
     Ok = 0,            // No error
-    InvalidParameters, // Used when function parameters are invalid
+    InvalidArgs,       // Used when function arguments are invalid
     InvalidState,      // Used when the system is in an invalid state for the requested operation
     NotFound,          // Used when a requested item is not found
     NoMemory,          // Used when memory allocation fails or memory is insufficient
