@@ -19,9 +19,6 @@ namespace System
 
     /** <API_REF>
      * @error 0x01010104 InitFailed
-     * @module System
-     * @submodule Boot
-     * @severity Critical
      * @desc Failed to initialize the robot.
      * @fix Check the other errors for more information.
      */
@@ -36,9 +33,6 @@ namespace System
 
     /** <API_REF>
      * @error 0x01010204 StartFailed
-     * @module System
-     * @submodule Boot
-     * @severity Critical
      * @desc Failed to start the robot.
      * @fix Check the other errors for more information.
      */

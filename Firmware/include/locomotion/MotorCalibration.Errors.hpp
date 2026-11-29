@@ -21,9 +21,6 @@ enum class CodeID : uint8_t
 
 /** <API_REF>
  * @error 0x08020101 FeedbackInversion
- * @module MotorController
- * @submodule Calibration
- * @severity Trace
  * @desc Failed to detect if a motor feedback is inverted or not.
  * @fix Check motor and analog reader wiring and ensure that everything is properly connected.
  * @payload diff float The difference between expected and actual feedback values.

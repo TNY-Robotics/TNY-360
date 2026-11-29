@@ -1,0 +1,12 @@
+{
+    "name": "tny-api-ref-generator",
+    "private": true,
+    "scripts": {
+        "build": "tsc --project tsconfig.json",
+        "generate": "npm run build && node dist\\generate_api_ref.js"
+    },
+    "devDependencies": {
+        "@types/node": "^22.0.0",
+        "typescript": "^5.9.3"
+    }
+}

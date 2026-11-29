@@ -24,9 +24,6 @@ enum class CodeID : uint8_t
 
 /** <API_REF>
  * @error 0x0E010101 CreateTaskFailed
- * @module Speaker
- * @submodule SoundMixer
- * @severity Trace
  * @desc The SoundMixer background task could not be created. 
  * @fix Ensure that there are sufficient resources available to create the task (stack size, heap memory, etc.)
  * @payload err uint32 The FreeRTOS error code returned by the task creation function.
@@ -43,9 +40,6 @@ public:
 
 /** <API_REF>
  * @error 0x0E020101 CreateI2SFailed
- * @module Speaker
- * @submodule Speaker
- * @severity Trace
  * @desc The Speaker I2S channel could not be created.
  * @fix Ensure that there are sufficient resources available to create the channel (DMA buffers, etc.)
  * @payload err uint32 The ESP-IDF error code returned by the channel creation function.
@@ -62,9 +56,6 @@ public:
 
 /** <API_REF>
  * @error 0x0E020102 InitPDMFailed
- * @module Speaker
- * @submodule Speaker
- * @severity Trace
  * @desc The Speaker PDM TX mode could not be initialized.
  * @fix Ensure that the I2S channel is properly configured and that there are sufficient resources available to initialize PDM TX mode.
  * @payload err uint32 The ESP-IDF error code returned by the PDM TX initialization function.
@@ -81,9 +72,6 @@ public:
 
 /** <API_REF>
  * @error 0x0E020103 EnableI2SFailed
- * @module Speaker
- * @submodule Speaker
- * @severity Trace
  * @desc The Speaker I2S channel could not be enabled.
  * @fix Ensure that the I2S channel is properly configured and that there are sufficient resources available to enable the channel.
  * @payload err uint32 The ESP-IDF error code returned by the channel enable function.
@@ -100,9 +88,6 @@ public:
 
 /** <API_REF>
  * @error 0x0E020104 DisableI2SFailed
- * @module Speaker
- * @submodule Speaker
- * @severity Trace
  * @desc The Speaker I2S channel could not be disabled.
  * @fix Ensure that the I2S channel is properly configured and that there are sufficient resources available to disable the channel.
  * @payload err uint32 The ESP-IDF error code returned by the channel disable function.
@@ -119,9 +104,6 @@ public:
 
 /** <API_REF>
  * @error 0x0E020105 DeleteI2SFailed
- * @module Speaker
- * @submodule Speaker
- * @severity Trace
  * @desc The Speaker I2S channel could not be deleted.
  * @fix Ensure that the I2S channel is properly configured and that there are sufficient resources available to delete the channel.
  * @payload err uint32 The ESP-IDF error code returned by the channel delete function.

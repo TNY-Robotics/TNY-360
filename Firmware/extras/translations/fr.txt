@@ -1,2 +1,0 @@
-HELLO; Bonjour
-LONG;  Une phrase un peu longue

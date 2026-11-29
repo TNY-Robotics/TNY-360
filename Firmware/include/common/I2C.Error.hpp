@@ -29,9 +29,6 @@ enum class CodeID : uint8_t
 
 /** <API_REF>
  * @error 0x10010101 PrimaryInitFailed
- * @module I2C
- * @submodule Initialization
- * @severity Trace
  * @desc The primary I2C bus initialization failed.
  * @fix Ensure that the I2C bus is properly connected and that the pins are correctly configured.
  * @payload err uint32 The error code returned by the I2C initialization function.
@@ -48,9 +45,6 @@ public:
 
 /** <API_REF>
  * @error 0x10010201 SecondaryInitFailed
- * @module I2C
- * @submodule Initialization
- * @severity Trace
  * @desc The secondary I2C bus initialization failed.
  * @fix Ensure that the I2C bus is properly connected and that the pins are correctly configured.
  * @payload err uint32 The error code returned by the I2C initialization function.
@@ -67,9 +61,6 @@ public:
 
 /** <API_REF>
  * @error 0x10030101 PrimaryDeinitFailed
- * @module I2C
- * @submodule Cleanup
- * @severity Trace
  * @desc The primary I2C bus deinitialization failed.
  * @fix Ensure that the I2C bus is properly connected and that the pins are correctly configured.
  * @payload err uint32 The error code returned by the I2C deinitialization function.
@@ -86,9 +77,6 @@ public:
 
 /** <API_REF>
  * @error 0x10030201 SecondaryDeinitFailed
- * @module I2C
- * @submodule Cleanup
- * @severity Trace
  * @desc The secondary I2C bus deinitialization failed.
  * @fix Ensure that the I2C bus has been correctly initialized before and no devices are still connected to it.
  * @payload err uint32 The error code returned by the I2C deinitialization function.
@@ -105,9 +93,6 @@ public:
 
 /** <API_REF>
  * @error 0x10020101 AddDeviceFailed
- * @module I2C
- * @submodule Runtime
- * @severity Trace
  * @desc Adding an I2C device to the bus failed.
  * @fix Ensure that the I2C device is properly connected and that the address is correct.
  * @payload err uint32 The error code returned by the I2C add device function.
@@ -124,9 +109,6 @@ public:
 
 /** <API_REF>
  * @error 0x10020201 RemoveDeviceFailed
- * @module I2C
- * @submodule Runtime
- * @severity Trace
  * @desc Failed to remove I2C device from the bus.
  * @fix Ensure that the I2C device is properly connected and that the address is correct.
  * @payload err uint32 The error code returned by the I2C remove device function.
@@ -143,9 +125,6 @@ public:
 
 /** <API_REF>
  * @error 0x10020301 BufferAllocFailed
- * @module I2C
- * @submodule Runtime
- * @severity Trace
  * @desc Failed to allocate memory for I2C write buffer.
  * @fix Ensure that there is sufficient memory available.
  * @payload err uint32 The error code returned by the memory allocation function.
@@ -161,9 +140,6 @@ public:
 
 /** <API_REF>
  * @error 0x10020401 WriteRegistersFailed
- * @module I2C
- * @submodule Runtime
- * @severity Trace
  * @desc Failed to write registers to I2C device.
  * @fix Ensure that the I2C device is properly connected and that the address is correct.
  * @payload err uint32 The error code returned by the I2C write function.
@@ -180,9 +156,6 @@ public:
 
 /** <API_REF>
  * @error 0x10020501 ReadRegistersFailed
- * @module I2C
- * @submodule Runtime
- * @severity Trace
  * @desc Failed to read registers from I2C device.
  * @fix Ensure that the I2C device is properly connected and that the address is correct.
  * @payload err uint32 The error code returned by the I2C read function.

@@ -1,0 +1,22 @@
+{
+    "compilerOptions": {
+        "target": "ES2020",
+        "module": "CommonJS",
+        "moduleResolution": "node",
+        "rootDir": ".",
+        "outDir": ".\\dist",
+        "strict": true,
+        "esModuleInterop": true,
+        "forceConsistentCasingInFileNames": true,
+        "skipLibCheck": true,
+        "types": ["node"]
+    },
+    "include": [
+        "api_ref.ts",
+        "generate_api_ref.ts"
+    ],
+    "exclude": [
+        "dist",
+        "node_modules"
+    ]
+}

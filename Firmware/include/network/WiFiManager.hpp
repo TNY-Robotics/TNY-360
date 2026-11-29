@@ -91,7 +91,6 @@ public:
      * @value Started The WiFiManager has started an AP.
      * @value StartFailed The WiFiManager failed to start an AP.
      * @value Stopping The WiFiManager is stopping an AP. Will transition to Initialized state after stopping.
-     * @impl done
      */
     /// @brief Current state of the WiFiManager.
     enum State
@@ -126,7 +125,6 @@ public:
      * @value STA The WiFiManager is in Station mode. connecting, connected, or disconnecting from an AP (or in failure state).
      * @value AP The WiFiManager is in Access Point mode. Starting, started, or stopping his AP (or in failure state).
      * @value None The WiFiManager is in an unknown mode, in case of error or uninitialized state.
-     * @impl done
      */
     /// @brief Current mode of the WiFiManager, deduced from the current state.
     enum Mode
