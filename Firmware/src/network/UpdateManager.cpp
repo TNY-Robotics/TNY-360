@@ -209,14 +209,20 @@ Status UpdateManager::check_update()
     json.clear(); // Free JSON document memory
 
     LOG_DEBUG(TAG, "Comparing version strings: %s vs %s", ver, FIRMWARE_VERSION);
-    if (latest_version.compare(FIRMWARE_VERSION) != 0) // if not matching, probably higher.
+    int diff = latest_version.compare(FIRMWARE_VERSION);
+    if (diff > 0)
     {
-        LOG_DEBUG(TAG, "New version found: %s", ver);
+        LOG_DEBUG(TAG, "New version found: %s (firmware is older)", ver);
         update_available = true;
+    }
+    if (diff < 0)
+    {
+        LOG_DEBUG(TAG, "Current version is newer than fetched version: %s", ver);
+        update_available = false;
     }
     else
     {
-        LOG_DEBUG(TAG, "System is up to date.");
+        LOG_DEBUG(TAG, "System is up to date. (same version)");
         update_available = false;
     }
     status = Status::Done;

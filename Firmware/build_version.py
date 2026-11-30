@@ -22,3 +22,4 @@ if "dev" in version or "dirty" in version:
 env.Append(CPPDEFINES=[
     ("FIRMWARE_VERSION", f'\\"{clean_version}\\"')
 ])
+print(f"Firmware version set to: {clean_version}")
