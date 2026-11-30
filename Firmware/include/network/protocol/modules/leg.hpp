@@ -99,7 +99,7 @@ namespace Leg
      * @arg x_m float32 X coordinate of the target position in meters.
      * @arg y_m float32 Y coordinate of the target position in meters.
      * @arg z_m float32 Z coordinate of the target position in meters.
-     * @impl done
+     * @impl nope
      */
     static void SetTargetPosition(const RequestContext& ctx, const uint8_t* payload)
     {
@@ -202,7 +202,7 @@ namespace Leg
      * @action getGroundSensorVoltage 0x06
      * @desc Gets the voltage of the ground sensor for a leg.
      * @arg leg_id uint8 ID of the leg to get the ground sensor voltage for.
-     * @result voltage float The voltage of the ground sensor in volts.
+     * @result voltage float32 The voltage of the ground sensor in volts.
      * @impl todo
      */
     static void GetGroundSensorVoltage(const RequestContext& ctx, const uint8_t* payload)

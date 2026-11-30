@@ -67,7 +67,6 @@ namespace I2C
             return Status::Failure;
         }
 
-        LOG_DEBUG(TAG, "I2C buses initialized successfully");
         initialized = true;
         return Status::Ok;
     }

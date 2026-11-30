@@ -114,8 +114,6 @@ namespace LED
         }
 
         SetColor(0, {0, 10, 0});
-        LOG_DEBUG(TAG, "LED module initialized successfully");
-
         is_initialized = true;
         return Status::Ok;
     }

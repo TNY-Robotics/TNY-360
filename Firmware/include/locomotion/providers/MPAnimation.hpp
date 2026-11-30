@@ -19,12 +19,12 @@ class MPAnimation : public MotionProvider
 {
 public:
     constexpr static const char* TAG = "MPAnimation";
+    constexpr static ControlMode GetType() { return ControlMode::Unknown; } // Unknown because it shouldn't be used directly, it's a transition state
+    ControlMode getType() const override { return MPAnimation::GetType(); }
 
     MPAnimation() = default;
     MPAnimation(const AnimationSequence& animation);
     virtual ~MPAnimation() = default;
-
-    ControlMode getType() const override;
 
     /**
      * @brief Set a callback function to be called when the animation finishes playing.

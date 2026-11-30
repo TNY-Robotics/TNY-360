@@ -3,22 +3,35 @@
 #include "common/Log.hpp"
 #include "Robot.hpp"
 
-ControlMode MPBody::getType() const
+MPBody::MPBody() : gaitPlanner(), kinematicsEngine()
 {
-    return ControlMode::Body;
+    // Initialize the thread-safe input data
+    if (Status err = input_data.init(); err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Failed to init input threadsafe with error: %s", StatusToString(err));
+    }
+
+    // set default input
+    input = Input{
+        .body_vel = Vec3f(0.f, 0.f, 0.f),
+        .body_rot = Vec3f(0.f, 0.f, 0.f),
+        .body_pos = Vec3f(0.f, 0.f, 0.12f),
+    };
 }
 
-Status MPBody::setInput(const Input& input)
+Status MPBody::setInput(const MPBody::Input& input)
 {
-    input_data.set(input);
+    if (Status err = input_data.set(input); err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Failed to set input threadsafe with error: %s", StatusToString(err));
+        return err;
+    }
     return Status::Ok;
 }
 
-Status MPBody::getLastInput(Input& input)
+MPBody::Input MPBody::getLastInput()
 {
-    if (!input_data.get(&input))
-        return Status::Failure;
-    return Status::Ok;
+    return input;
 }
 
 Status MPBody::onCreate()
@@ -42,6 +55,8 @@ Status MPBody::onCreate()
         },
     });
 
+    onReset();
+    
     return Status::Ok;
 }
 
@@ -56,6 +71,11 @@ Status MPBody::onReset()
 
 Status MPBody::onDestroy()
 {
+    if (Status err = input_data.deinit(); err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Failed to deinit input threadsafe with error: %s", StatusToString(err));
+        return err;
+    }
     return Status::Ok;
 }
 
@@ -63,13 +83,9 @@ Status MPBody::onTick(float dt)
 {
     /// Get the current state of the robot
 
-    Quatf orientation = Robot::GetInstance().getBody().getIMU()->getOrientation();
-    Input input;
-    if (!input_data.get(&input))
-    {
-        LOG_ERROR(TAG, "Failed to get input data from threadsafe container");
-        return Status::Failure;
-    }
+    // Quatf orientation = Robot::GetInstance().getBody().getIMU()->getOrientation();
+    
+    input_data.get(&input); // get new input if any
 
     /// 1 - Dumb gait planning
 
@@ -84,17 +100,18 @@ Status MPBody::onTick(float dt)
 
     /// 2 - IMU Stabilization
 
-    const Vec3f& orient = orientation.toEulerAngles();
-    rotation.x -= pid_roll.compute(0.f, orient.x, dt) * 0.01f;
-    rotation.y -= pid_pitch.compute(0.f, orient.y, dt) * 0.01f;
+    // const Vec3f& orient = orientation.toEulerAngles();
+    // rotation.x -= pid_roll.compute(0.f, orient.x-input.body_rot.x, dt) * 0.01f;
+    // rotation.y -= pid_pitch.compute(0.f, orient.y-input.body_rot.y, dt) * 0.01f;
     
-    Vec3f position = Quatf::FromEulerAngles(Vec3f(-rotation.x, -rotation.y, 0.f)).rotate(input.body_pos);
-    body_state.body_pos = position;
-    body_state.body_rot = Vec3f(
-        -rotation.x + input.body_rot.x,
-        -rotation.y + input.body_rot.y,
-        -rotation.z + input.body_rot.z
-    );
+    // Vec3f position = Quatf::FromEulerAngles(Vec3f(-rotation.x, -rotation.y, 0.f)).rotate(input.body_pos);
+    body_state.body_pos = input.body_pos;
+    body_state.body_rot = input.body_rot;
+    // body_state.body_rot = Vec3f(
+    //     -rotation.x + input.body_rot.x,
+    //     -rotation.y + input.body_rot.y,
+    //     -rotation.z + input.body_rot.z
+    // );
 
     /// 3 - Compute IK
 
@@ -102,6 +119,7 @@ Status MPBody::onTick(float dt)
     if (Status err = kinematicsEngine.computeBodyIK(body_state, joint_state); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Kinematics engine failed to compute IK with error: %s", StatusToString(err));
+        LOG_ERROR(TAG, "Body state was pos: {%f, %f, %f}, rot: {%f, %f, %f}", body_state.body_pos.x, body_state.body_pos.y, body_state.body_pos.z, body_state.body_rot.x, body_state.body_rot.y, body_state.body_rot.z);
         return err;
     }
 

@@ -8,7 +8,7 @@
 
 /**
  * @brief MotorController class.
- * Uses MotorDriver, AnalogDriver and MotorCalibration to provide a 0-1 range position control and feedback for a motor.
+ * Uses MotorDriver, AnalogDriver and JointCalibration to provide a 0-1 range position control and feedback for a motor.
  */
 class MotorController
 {

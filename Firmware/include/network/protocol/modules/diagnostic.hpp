@@ -24,7 +24,7 @@ namespace Diagnostic
 
     /** <API_REF>
      * @module diagnostic 0x02
-     * @action RebootInDiagnosticMode 0x01
+     * @action rebootInDiagnosticMode 0x01
      * @desc Reboots the robot in diagnostic mode.
      * @impl done
      */
@@ -36,7 +36,7 @@ namespace Diagnostic
 
     /** <API_REF>
      * @module diagnostic 0x02
-     * @action RebootInNormalMode 0x02
+     * @action rebootInNormalMode 0x02
      * @desc Reboots the robot in normal mode.
      * @impl done
      */
@@ -50,7 +50,7 @@ namespace Diagnostic
      * @module diagnostic 0x02
      * @action checkLED 0x03
      * @desc Checks the status of the LED module.
-     * @result result uint8_t 0 in case of success, error id otherwise.
+     * @result result uint8 0 in case of success, error id otherwise.
      * @impl done
      */
     static void CheckLED(const RequestContext& ctx, const uint8_t* payload)
@@ -63,7 +63,7 @@ namespace Diagnostic
      * @module diagnostic 0x02
      * @action checkI2C 0x04
      * @desc Checks the status of the I2C module.
-     * @result result uint8_t 0 in case of success, error id otherwise.
+     * @result result uint8 0 in case of success, error id otherwise.
      * @impl done
      */
     static void CheckI2C(const RequestContext& ctx, const uint8_t* payload)
@@ -76,7 +76,7 @@ namespace Diagnostic
      * @module diagnostic 0x02
      * @action checkSpeaker 0x05
      * @desc Checks the status of the Speaker module.
-     * @result result uint8_t 0 in case of success, error id otherwise.
+     * @result result uint8 0 in case of success, error id otherwise.
      * @impl done
      */
     static void CheckSpeaker(const RequestContext& ctx, const uint8_t* payload)
@@ -89,7 +89,7 @@ namespace Diagnostic
      * @module diagnostic 0x02
      * @action checkMicrophone 0x06
      * @desc Checks the status of the Microphone module.
-     * @result result uint8_t 0 in case of success, error id otherwise.
+     * @result result uint8 0 in case of success, error id otherwise.
      * @impl done
      */
     static void CheckMicrophone(const RequestContext& ctx, const uint8_t* payload)
@@ -102,7 +102,7 @@ namespace Diagnostic
      * @module diagnostic 0x02
      * @action checkCamera 0x07
      * @desc Checks the status of the Camera module.
-     * @result result uint8_t 0 in case of success, error id otherwise.
+     * @result result uint8 0 in case of success, error id otherwise.
      * @impl done
      */
     static void CheckCamera(const RequestContext& ctx, const uint8_t* payload)
@@ -115,7 +115,7 @@ namespace Diagnostic
      * @module diagnostic 0x02
      * @action checkLaser 0x08
      * @desc Checks the status of the Laser module.
-     * @result result uint8_t 0 in case of success, error id otherwise.
+     * @result result uint8 0 in case of success, error id otherwise.
      * @impl done
      */
     static void CheckLaser(const RequestContext& ctx, const uint8_t* payload)
@@ -128,7 +128,7 @@ namespace Diagnostic
      * @module diagnostic 0x02
      * @action checkIMU 0x09
      * @desc Checks the status of the IMU module.
-     * @result result uint8_t 0 in case of success, error id otherwise.
+     * @result result uint8 0 in case of success, error id otherwise.
      * @impl done
      */
     static void CheckIMU(const RequestContext& ctx, const uint8_t* payload)
@@ -141,7 +141,7 @@ namespace Diagnostic
      * @module diagnostic 0x02
      * @action checkPower 0x0A
      * @desc Checks the status of the Power module.
-     * @result result uint8_t 0 in case of success, error id otherwise.
+     * @result result uint8 0 in case of success, error id otherwise.
      * @impl done
      */
     static void CheckPower(const RequestContext& ctx, const uint8_t* payload)
@@ -154,7 +154,7 @@ namespace Diagnostic
      * @module diagnostic 0x02
      * @action checkMotorDriver 0x0B
      * @desc Checks the status of the Motor Driver module.
-     * @result result uint8_t 0 in case of success, error id otherwise.
+     * @result result uint8 0 in case of success, error id otherwise.
      * @impl done
      */
     static void CheckMotorDriver(const RequestContext& ctx, const uint8_t* payload)
@@ -167,7 +167,7 @@ namespace Diagnostic
      * @module diagnostic 0x02
      * @action checkAnalogReader 0x0C
      * @desc Checks the status of the Analog Reader module.
-     * @result result uint8_t 0 in case of success, error id otherwise.
+     * @result result uint8 0 in case of success, error id otherwise.
      * @impl done
      */
     static void CheckAnalogReader(const RequestContext& ctx, const uint8_t* payload)
@@ -180,7 +180,7 @@ namespace Diagnostic
      * @module diagnostic 0x02
      * @action checkControlLoop 0x0D
      * @desc Checks the status of the Control Loop module.
-     * @result result uint8_t 0 in case of success, error id otherwise.
+     * @result result uint8 0 in case of success, error id otherwise.
      * @impl done
      */
     static void CheckControlLoop(const RequestContext& ctx, const uint8_t* payload)
@@ -193,7 +193,7 @@ namespace Diagnostic
      * @module diagnostic 0x02
      * @action checkDecisionLoop 0x0E
      * @desc Checks the status of the Decision Loop module.
-     * @result result uint8_t 0 in case of success, error id otherwise.
+     * @result result uint8 0 in case of success, error id otherwise.
      * @impl done
      */
     static void CheckDecisionLoop(const RequestContext& ctx, const uint8_t* payload)

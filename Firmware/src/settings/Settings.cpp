@@ -98,11 +98,7 @@ namespace Settings
 
     Status Init()
     {
-        if (initialized)
-        {
-            LOG_DEBUG(TAG, "Settings already initialized");
-            return Status::Ok;
-        }
+        if (initialized) return Status::Ok;
 
         RobotVersion detectedVersion;
         if (Status err = __get_robot_version(detectedVersion); err != Status::Ok)
@@ -113,12 +109,10 @@ namespace Settings
 
         if (detectedVersion == RobotVersion::V1)
         {
-            LOG_DEBUG(TAG, "Settings config: V1");
             config = CONFIG_V1;
         }
         else if (detectedVersion == RobotVersion::V2)
         {
-            LOG_DEBUG(TAG, "Settings config: V2");
             config = CONFIG_V2;
         }
         else

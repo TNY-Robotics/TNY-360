@@ -24,11 +24,11 @@ public:
     };
 
     constexpr static const char* TAG = "MPBody";
+    constexpr static ControlMode GetType() { return ControlMode::Body; }
+    ControlMode getType() const override { return MPBody::GetType(); }
 
-    MPBody() = default;
+    MPBody();
     virtual ~MPBody() = default;
-
-    ControlMode getType() const override;
 
     /**
      * @brief Set the input command for the MPBody motion provider.
@@ -39,10 +39,9 @@ public:
 
     /**
      * @brief Get the last input command set for the MPBody motion provider.
-     * @param input Reference to an Input structure to be filled with the last input command.
-     * @return Status code indicating success or failure of the operation.
+     * @return The last input command.
      */
-    Status getLastInput(Input& input);
+    Input getLastInput();
 
 protected:
 
@@ -63,4 +62,5 @@ private:
     PID pid_pitch;
 
     IPC::ThreadSafeData<Input> input_data;
+    Input input;
 };

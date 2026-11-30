@@ -1,7 +1,7 @@
 #include "locomotion/Joint.hpp"
 #include "common/config.hpp"
 #include "common/Log.hpp"
-#include "locomotion/MotorCalibration.hpp"
+#include "locomotion/JointCalibration.hpp"
 #include <algorithm> // For std::clamp
 
 Joint* Joint::joints[static_cast<size_t>(Joint::Id::Count)] = { nullptr }; // Static array to hold Joint instances
@@ -34,9 +34,9 @@ Status Joint::init()
     joints[(int)id] = this;
 
     // init/Load the calibration data
-    if (Status err = MotorCalibration::Init(this->id); err != Status::Ok)
+    if (Status err = JointCalibration::Init(this->id); err != Status::Ok)
     {
-        LOG_ERROR(TAG, "Failed to initialize MotorCalibration module with error [%s]", StatusToString(err));
+        LOG_ERROR(TAG, "Failed to initialize JointCalibration module with error [%s]", StatusToString(err));
         // TODO : Register error event
         return err;
     }
@@ -52,6 +52,7 @@ Status Joint::init()
     // Disable the motor initially
     if (Status err = disable(); err != Status::Ok)
     {
+        LOG_ERROR(TAG, "Failed to disable motor controller for joint %d with error [%s]", id, StatusToString(err));
         return err;
     }
     
@@ -89,6 +90,7 @@ Status Joint::estimateState(float dt)
         // Get the raw feedback from the motor controller
         if (Status err = get_motor_position(feedback_angle_rad); err != Status::Ok)
         {
+            LOG_ERROR(TAG, "Failed to get motor position for joint %d with error [%s]", id, StatusToString(err));
             return err;
         }
 
@@ -117,13 +119,15 @@ Status Joint::applyCommand(float joint_angle_rad, float dt)
 
     if (!motor_controller.isEnabled())
     {
-        // If the motor is disabled, don't do anything
+        if (id != Joint::Id::EarLeft && id != Joint::Id::EarRight) // Ears are not critical, so we don't log an error for them
+            LOG_WARNING(TAG, "Motor controller for joint %d is not enabled. Will not apply command (but returning Ok).", id);
         return Status::Ok;
     }
 
     // Move the motor to the target position
     if (Status err = set_motor_position(joint_angle_rad); err != Status::Ok)
     {
+        LOG_ERROR(TAG, "Failed to set motor position for joint %d with error [%s]", id, StatusToString(err));
         return err;
     }
     
@@ -141,6 +145,7 @@ Status Joint::enable()
         // Sync all the angles to the current feedback position, and reset the Kalman filter state
         if (Status err = get_motor_position(feedback_angle_rad); err != Status::Ok)
         {
+            LOG_ERROR(TAG, "Could not get motor position for joint %d with error [%s]", id, StatusToString(err));
             return err;
         }
         model_angle_rad = feedback_angle_rad;
@@ -152,6 +157,7 @@ Status Joint::enable()
         // Enable the motor
         if (Status err = motor_controller.enable(); err != Status::Ok)
         {
+            LOG_ERROR(TAG, "Could not enable motor controller for joint %d with error [%s]", id, StatusToString(err));
             return err;
         }
     }
@@ -164,7 +170,12 @@ Status Joint::enable()
 Status Joint::disable()
 {
     enabled = false;
-    return motor_controller.disable();
+    if (Status err = motor_controller.disable(); err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Could not disable motor controller for joint %d with error [%s]", id, StatusToString(err));
+        return err;
+    }
+    return Status::Ok;
 }
 
 bool Joint::isEnabled() const

@@ -103,7 +103,7 @@ namespace Body
      * @action setTargetVelocity 0x04
      * @desc Sets the target velocity of the robot's body.
      * @arg vel Vec3f Target velocity of the body (x[m/s], y[m/s], z[rad/s]).
-     * @impl nope
+     * @impl done
      */
     static void SetTargetVelocity(const RequestContext& ctx, const uint8_t* payload)
     {
@@ -122,6 +122,7 @@ namespace Body
         {
             if (Robot::GetInstance().getControlLoop().setControlMode(ControlMode::Body) != Status::Ok)
             {
+                LOG_ERROR(TAG, "Failed to set control mode to Body");
                 ctx.respond(ResponseStatus::Failure);
                 return;
             }
@@ -129,11 +130,14 @@ namespace Body
 
         // get the motion provider (if not correct, return error)
         MPBody* mp = Robot::GetInstance().getControlLoop().getMotionProvider<MPBody>();
-        if (!mp) { ctx.respond(ResponseStatus::Failure); return; }
+        if (!mp) {
+            LOG_ERROR(TAG, "Failed to get MPBody motion provider");
+            ctx.respond(ResponseStatus::Failure);
+            return;
+        }
 
         // get the last input (for missing fields)
-        MPBody::Input lastInput;
-        if (mp->getLastInput(lastInput) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        MPBody::Input lastInput = mp->getLastInput();
 
         // set motion provider command
         Status err = mp->setInput(MPBody::Input{
@@ -141,7 +145,11 @@ namespace Body
             .body_rot = lastInput.body_rot,
             .body_pos = lastInput.body_pos,
         });
-        if (err != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        if (err != Status::Ok) {
+            LOG_ERROR(TAG, "Failed to set input for MPBody");
+            ctx.respond(ResponseStatus::Failure);
+            return;
+        }
         
         ctx.respond(ResponseStatus::Ok);
     }
@@ -151,17 +159,16 @@ namespace Body
      * @action getTargetVelocity 0x05
      * @desc Gets the target velocity of the robot's body.
      * @result vel Vec3f Target velocity of the body (x[m/s], y[m/s], z[rad/s]).
-     * @impl nope
+     * @impl done
      */
     static void GetTargetVelocity(const RequestContext& ctx, const uint8_t* payload)
     {
         // get the motion provider (if not correct, return error)
         MPBody* mp = Robot::GetInstance().getControlLoop().getMotionProvider<MPBody>();
-        if (!mp) { ctx.respond(ResponseStatus::Failure); return; }
+        if (!mp) { ctx.respond(ResponseStatus::InvalidState); return; }
 
         // get the last input
-        MPBody::Input lastInput;
-        if (mp->getLastInput(lastInput) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        MPBody::Input lastInput = mp->getLastInput();
 
         ctx.respond(ResponseStatus::Ok, (uint8_t*) &lastInput.body_vel, sizeof(lastInput.body_vel));
     }
@@ -187,7 +194,7 @@ namespace Body
      * @desc Sets the target posture of the robot's body.
      * @arg pos Vec3f position in meters (in ground frame).
      * @arg rot Vec3f rotation in radians (Euler XYZ).
-     * @impl nope
+     * @impl done
      */
     static void SetTargetPosture(const RequestContext& ctx, const uint8_t* payload)
     {
@@ -212,11 +219,10 @@ namespace Body
 
         // get the motion provider (if not correct, return error)
         MPBody* mp = Robot::GetInstance().getControlLoop().getMotionProvider<MPBody>();
-        if (!mp) { ctx.respond(ResponseStatus::Failure); return; }
+        if (!mp) { ctx.respond(ResponseStatus::InvalidState); return; }
 
         // get the last input (for missing fields)
-        MPBody::Input lastInput;
-        if (mp->getLastInput(lastInput) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        MPBody::Input lastInput = mp->getLastInput();
 
         // set motion provider command
         Status err = mp->setInput(MPBody::Input{
@@ -224,8 +230,7 @@ namespace Body
             .body_rot = rot,
             .body_pos = pos,
         });
-
-        if (err != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        if (err != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
 
         ctx.respond(ResponseStatus::Ok);
     }
@@ -236,7 +241,7 @@ namespace Body
      * @desc Gets the target posture of the robot's body.
      * @result pos Vec3f position of the body in meters (in ground frame).
      * @result rot Vec3f rotation of the body in radians (Euler XYZ).
-     * @impl nope
+     * @impl done
      */
     static void GetTargetPosture(const RequestContext& ctx, const uint8_t* payload)
     {
@@ -245,8 +250,7 @@ namespace Body
         if (!mp) { ctx.respond(ResponseStatus::Failure); return; }
 
         // get the last input
-        MPBody::Input lastInput;
-        if (mp->getLastInput(lastInput) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        MPBody::Input lastInput = mp->getLastInput();
 
         Vec3f res[2] = { lastInput.body_pos, lastInput.body_rot };
         ctx.respond(ResponseStatus::Ok, (uint8_t*) res, sizeof(res));
@@ -270,7 +274,7 @@ namespace Body
      * @module body 0x03
      * @action setGaitConfig 0x0A
      * @desc Sets the gait configuration for body movements.
-     * @arg gait_config GaitConfig The gait configuration to set.
+     * @arg gait_config GaitPlanner::GaitConfig The gait configuration to set.
      * @impl nope
      */
     static void SetGaitConfig(const RequestContext& ctx, const uint8_t* payload)
@@ -283,7 +287,7 @@ namespace Body
      * @module body 0x03
      * @action getGaitConfig 0x0B
      * @desc Gets the gait configuration for body movements.
-     * @arg gait_config GaitConfig The gait configuration to get.
+     * @arg gait_config GaitPlanner::GaitConfig The gait configuration to get.
      * @impl nope
      */
     static void GetGaitConfig(const RequestContext& ctx, const uint8_t* payload)

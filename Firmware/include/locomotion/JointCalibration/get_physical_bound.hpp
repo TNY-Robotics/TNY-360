@@ -7,7 +7,7 @@
 #include "drivers/AnalogDriver.hpp"
 #include "drivers/MotorDriver.hpp"
 #include "drivers/PowerDriver.hpp"
-#include "locomotion/MotorCalibration.Errors.hpp"
+#include "locomotion/JointCalibration.Errors.hpp"
 #include <cmath>
 
 struct PhysicalBoundParams

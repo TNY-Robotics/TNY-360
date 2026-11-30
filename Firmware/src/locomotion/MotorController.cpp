@@ -1,5 +1,5 @@
 #include "locomotion/MotorController.hpp"
-#include "locomotion/MotorCalibration.hpp"
+#include "locomotion/JointCalibration.hpp"
 #include "common/Log.hpp"
 #include "Robot.hpp"
 #include <cstdio>
@@ -97,16 +97,16 @@ float MotorController::getCurrentPosition() const
         return -1.0f; // error
     }
 
-    const MotorCalibration::CalibrationData& calib_data = MotorCalibration::GetJointCalibrationData((Joint::Id) joint_id);
+    const JointCalibration::CalibrationData& calib_data = JointCalibration::GetJointCalibrationData((Joint::Id) joint_id);
     return (voltage - calib_data.fb_min) / (calib_data.fb_max - calib_data.fb_min);
 }
 
 Status MotorController::__set_target_position()
 {
     MotorDriver::Value dc_value = 0;
-    if (enabled && !MotorCalibration::GetCalibrationState().running)
+    if (enabled && JointCalibration::GetJointCalibrationState((Joint::Id) joint_id).flag != JointCalibration::CalibrationStateFlag::CALIBRATING)
     {
-        const MotorCalibration::CalibrationData& calib_data = MotorCalibration::GetJointCalibrationData((Joint::Id) joint_id);
+        const JointCalibration::CalibrationData& calib_data = JointCalibration::GetJointCalibrationData((Joint::Id) joint_id);
         dc_value = static_cast<MotorDriver::Value>(calib_data.dc_min + target * (calib_data.dc_max - calib_data.dc_min));
     }
 

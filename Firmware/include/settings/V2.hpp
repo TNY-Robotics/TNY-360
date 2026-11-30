@@ -53,7 +53,9 @@ constexpr RobotConfig CONFIG_V2 = {
             .pin_href = 47,
             .pin_pclk = 11,
         },
-        .xclk_freq_hz = 27000000,
+        .xclk_freq_hz = 20000000,
+        .vflip = false,
+        .hmirror = true,
     },
     .screen = {
         .type = ScreenType::SCREEN_SSD1309,

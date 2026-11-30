@@ -212,8 +212,8 @@ Status CameraDriver::init()
         abort();
     }
 
-    sensor->set_vflip(sensor, true);
-    sensor->set_hmirror(sensor, true);
+    sensor->set_vflip(sensor, Settings::GetConfig().camera.vflip);
+    sensor->set_hmirror(sensor, Settings::GetConfig().camera.hmirror);
 
     if (!heap_caps_check_integrity_all(true)) {
         abort();

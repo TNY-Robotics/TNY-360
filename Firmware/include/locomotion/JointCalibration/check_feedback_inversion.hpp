@@ -2,7 +2,7 @@
 #include <freertos/FreeRTOS.h>
 #include "drivers/MotorDriver.hpp"
 #include "drivers/AnalogDriver.hpp"
-#include "locomotion/MotorCalibration.Errors.hpp"
+#include "locomotion/JointCalibration.Errors.hpp"
 #include "common/utils.hpp"
 #include "common/log.hpp"
 #include <cmath>

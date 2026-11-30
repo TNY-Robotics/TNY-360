@@ -14,7 +14,7 @@ namespace Face
 
     /** <API_REF>
      * @module face 0x0B
-     * @action sertEyesInfos 0x00
+     * @action setEyesInfos 0x00
      * @desc Sets the current eyes infos for the robot's face.
      * @arg eyes_info Face::EyesInfo The eyes infos to set.
      * @impl done

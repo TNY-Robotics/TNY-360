@@ -10,6 +10,9 @@ namespace Protocol
     // - Patch is for bug fixes, same API
     // - Minor is for new features, same API (SDKs will warn that new features are available)
     // - Major is for breaking changes (modifications, deletions), different API (SDKs will warn that the API is incompatible)
+    /** <API_REF>
+     * @version 2.0.0
+     */
     constexpr uint8_t PROTOCOL_VERSION[3] = { 2, 0, 0 }; // Major, Minor, Patch
 
     /// @brief Response status codes for protocol messages

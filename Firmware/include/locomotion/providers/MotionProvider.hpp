@@ -5,6 +5,7 @@
 /** <API_REF>
  * @type ControlMode
  * @desc The control mode for the robot.
+ * @value Unknown Unknown control mode, used for special cases or errors
  * @value Body High-level control mode, using body velocity and pose (body pose)
  * @value Legs Medium-level control mode, using legs target position (foot position)
  * @value Joints Low-level control mode, using joints target position (joint angles)

@@ -4,6 +4,7 @@
 #include "locomotion/providers/MPAnimation/Animations.hpp"
 #include "drivers/AnalogDriver.hpp"
 #include "drivers/MotorDriver.hpp"
+#include "drivers/PowerDriver.hpp"
 #include "common/config.hpp"
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -174,11 +175,11 @@ bool ControlLoop::isRunning() const
     return running;
 }
 
-Status ControlLoop::setControlMode(ControlMode mode)
+Status ControlLoop::setControlMode(ControlMode mode, bool force_reload)
 {
     if (!initialized) return Status::InvalidState;
     if (mode < ControlMode::Unknown || mode > ControlMode::Motors) return Status::InvalidArgs;
-    if (mode == control_mode) return Status::Ok; // no change
+    if (mode == control_mode && !force_reload) return Status::Ok; // no change
     
     switch (mode)
     {
@@ -206,14 +207,45 @@ const ControlMode& ControlLoop::getControlMode() const
 
 float ControlLoop::enableSmooth()
 {
-    // TODO : Check if already enabled
+    bool hasMotorsDisabled = false;
+    for (int i = 0; i < (int)Joint::Id::Count; i++)
+    {
+        Joint* joint = Joint::GetJoint((Joint::Id)i);
+        if (!joint) {
+            LOG_ERROR(TAG, "Failed to get joint %d", i);
+            return -1.0f;
+        }
+        if (!joint->isEnabled()) {
+            hasMotorsDisabled = true;
+            break;
+        }
+    }
+    if (!hasMotorsDisabled)
+    {
+        LOG_DEBUG(TAG, "All motors are already enabled, skipping enableSmooth");
+        return 0.0f;
+    }
 
-    Robot::GetInstance().getBody().enable();
+    if (Status err = Robot::GetInstance().getBody().enable(); err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Failed to enable body with error: %s", StatusToString(err));
+        return -1.0f;
+    }
+
     // Play the stand up animation
-    Robot::GetInstance().getControlLoop().askMotionProvider((new MPAnimation(Animations::StandUp))->onFinished([]() {
+    Status err = Robot::GetInstance().getControlLoop().askMotionProvider((new MPAnimation(Animations::StandUp))->onFinished([]() {
         // When finished, set back the previous motion provider
-        Robot::GetInstance().getControlLoop().setControlMode(Robot::GetInstance().getControlLoop().getControlMode());
+        if (Status err = Robot::GetInstance().getControlLoop().setControlMode(Robot::GetInstance().getControlLoop().getControlMode(), true); err != Status::Ok)
+        {
+            LOG_ERROR(TAG, "Failed to set control mode back to previous motion provider after animation finished with error: %s", StatusToString(err));
+        }
     }));
+
+    if (err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Failed to set motion provider to standup animation with error: %s", StatusToString(err));
+        return -1.0f;
+    }
 
     // Calculate animation time
     float totalTime = 0.0f;
@@ -227,14 +259,43 @@ float ControlLoop::enableSmooth()
 
 float ControlLoop::disableSmooth()
 {
-    // TODO : Check if already disabled
+    bool hasMotorsEnabled = false;
+    for (int i = 0; i < (int)Joint::Id::Count; i++)
+    {
+        Joint* joint = Joint::GetJoint((Joint::Id)i);
+        if (!joint) {
+            LOG_ERROR(TAG, "Failed to get joint %d", i);
+            return -1.0f;
+        }
+        if (joint->isEnabled()) {
+            hasMotorsEnabled = true;
+            break;
+        }
+    }
+    if (!hasMotorsEnabled)
+    {
+        LOG_DEBUG(TAG, "All motors are already disabled, skipping disableSmooth");
+        return 0.0f;
+    }
 
     // Play the sit down animation
-    Robot::GetInstance().getControlLoop().askMotionProvider((new MPAnimation(Animations::SitDown))->onFinished([]() {
+    Status err = Robot::GetInstance().getControlLoop().askMotionProvider((new MPAnimation(Animations::SitDown))->onFinished([]() {
         // When finished, delete all motion providers and disable the body
-        Robot::GetInstance().getControlLoop().askMotionProvider(nullptr);
-        Robot::GetInstance().getBody().disable();
+        if (Status err = Robot::GetInstance().getControlLoop().askMotionProvider(nullptr); err != Status::Ok)
+        {
+            LOG_ERROR(TAG, "Failed to set motion provider to null after animation finished with error: %s", StatusToString(err));
+        }
+        if (Status err = Robot::GetInstance().getBody().disable(); err != Status::Ok)
+        {
+            LOG_ERROR(TAG, "Failed to disable body after animation finished with error: %s", StatusToString(err));
+        }
     }));
+
+    if (err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Failed to set motion provider to sitdown animation with error: %s", StatusToString(err));
+        return -1.0f;
+    }
 
     // Calculate animation time
     float totalTime = 0.0f;
@@ -291,7 +352,7 @@ Status ControlLoop::set_pending_motion_provider()
             return err;
         }
     }
-    // NOET : if nullptr, will disable the body in the next control loop tick
+    // NOTE : if nullptr, will disable the body in the next control loop tick
 
     return Status::Ok;
 }
@@ -357,17 +418,18 @@ Status ControlLoop::control_task()
             motion_provider->destroy();
             delete motion_provider;
             motion_provider = nullptr;
+            control_mode = ControlMode::Unknown;
         }
     }
     if (motion_provider == nullptr)
     {
         // No motion provider ? DISABLE (SAFETY FIRST)
-        MotorDriver::DisableAllMotors();
-        for (int i = 0; i < (int)Joint::Id::Count; i++)
-        {
-            Joint* joint = Joint::GetJoint((Joint::Id)i);
-            if (joint) joint->disable();
-        }
+        // NOTE : Don't disable on joint level to avoid blocking the upper layers, this is only a kernel safety
+        // LOG_DEBUG(TAG, "Motion provider is nullptr, DISABLING MOTORS");
+        // MotorDriver::DisableAllMotors();
+
+        // TODO : Ok so it would be great, but there's still some weird moments in-between providers were it's null,
+        //        and we don't want the obdy to fall between providers transitions
     }
 
     /*** SEND EVERYTHING ***/
@@ -375,7 +437,7 @@ Status ControlLoop::control_task()
     // Send the new motor values
     if (Status err = MotorDriver::SendData(); err != Status::Ok)
     {
-    LOG_ERROR(TAG, "Error sending MotorDriver data with error: %s", StatusToString(err));
+        LOG_ERROR(TAG, "Error sending MotorDriver data with error: %s", StatusToString(err));
         // TODO : Register Error event
         return err;
     }

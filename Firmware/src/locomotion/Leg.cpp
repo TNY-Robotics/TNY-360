@@ -21,6 +21,7 @@ Status Leg::init()
     {
         if ((err = joints[i].init()) != Status::Ok)
         {
+            LOG_ERROR(TAG, "Failed to initialize joint %d in leg with error: %s", i, StatusToString(err));
             return err;
         }
     }
@@ -35,6 +36,7 @@ Status Leg::deinit()
     {
         if ((err = joints[i].deinit()) != Status::Ok)
         {
+            LOG_ERROR(TAG, "Failed to deinitialize joint %d in leg with error: %s", i, StatusToString(err));
             return err;
         }
     }
@@ -58,6 +60,7 @@ Status Leg::estimateState(float dt)
     {
         if ((err = joints[i].estimateState(dt)) != Status::Ok)
         {
+            LOG_ERROR(TAG, "Failed to estimate state for joint %d in leg with error: %s", i, StatusToString(err));
             return err;
         }
     }
@@ -71,6 +74,7 @@ Status Leg::applyCommand(LegJointState jointState, float dt)
     {
         if (Status err = joints[i].applyCommand(jointState.joint_angles_rad[i], dt); err != Status::Ok)
         {
+            LOG_ERROR(TAG, "Failed to apply command to joint %d with error: %s", i, StatusToString(err));
             return err;
         }
     }
@@ -84,6 +88,7 @@ Status Leg::enable()
     {
         if (Status err = joints[i].enable(); err != Status::Ok)
         {
+            LOG_ERROR(TAG, "Failed to enable joint %d with error: %s", i, StatusToString(err));
             return err;
         }
     }
@@ -96,6 +101,7 @@ Status Leg::disable()
     {
         if (Status err = joints[i].disable(); err != Status::Ok)
         {
+            LOG_ERROR(TAG, "Failed to disable joint %d with error: %s", i, StatusToString(err));
             return err;
         }
     }

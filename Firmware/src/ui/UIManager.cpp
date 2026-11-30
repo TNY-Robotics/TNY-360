@@ -36,14 +36,14 @@ Status UIManager::init()
         {
             // not critical, we can still use the ui without camera features
             // don't return failure, just log the error
-            LOG_DEBUG(TAG, "Camera start failed. Error : 0x%0x", err);
+            LOG_ERROR(TAG, "Camera start failed. Error : 0x%0x", err);
         }
     }
     else
     {
         // not critical, we can still use the ui without camera features
         // don't return failure, just log the error
-        LOG_DEBUG(TAG, "Camera init failed. Error : 0x%0x", err);
+        LOG_ERROR(TAG, "Camera init failed. Error : 0x%0x", err);
     }
     
     return Status::Ok;

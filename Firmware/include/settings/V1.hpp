@@ -53,6 +53,8 @@ constexpr RobotConfig CONFIG_V1 = {
             .pin_pclk = 16,
         },
         .xclk_freq_hz = 20000000,
+        .vflip = true,
+        .hmirror = true,
     },
     .screen = {
         .type = ScreenType::SCREEN_SH1106,

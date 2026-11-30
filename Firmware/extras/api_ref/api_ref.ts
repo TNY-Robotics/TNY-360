@@ -3,6 +3,10 @@ import * as path from 'path';
 
 ///*** USAGE ***///
 /**
+ * To document the API version (exactly once in the project), use :
+ * <API_REF>
+ * @version [major.minor.patch]
+ *
  * To document structs, use :
  * /** <API_REF>
  * @type [your struct name]
@@ -67,6 +71,7 @@ export type ApiRefModule = {
 }
 
 export type ApiRefData = {
+    version: string;
     types: ApiRefType[];
     errors: ApiRefError[];
     modules: ApiRefModule[];

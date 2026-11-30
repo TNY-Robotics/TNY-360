@@ -6,6 +6,7 @@ type SourceLocation = { filePath: string; line: number };
 type ApiRefDocBlock = SourceLocation & { lines: string[] };
 type Directive = SourceLocation & { name: string; value: string };
 type ParsedDocument =
+    | { kind: "version"; location: SourceLocation; value: string }
     | { kind: "type"; location: SourceLocation; value: api_ref.ApiRefType }
     | { kind: "error"; location: SourceLocation; value: api_ref.ApiRefError }
     | {
@@ -184,6 +185,8 @@ function parseTypedNameAndDescription(directive: Directive): { name: string; typ
     if (!match) {
         fail(directive, `expected a name, type, and description for @${directive.name}`);
     }
+    // FIXME : Type check
+    if (match[2].endsWith("_t")) console.warn(`WARNING ${directive.filePath}:${directive.line}: type "${match[2]}" ends with "_t", which is not recommended`);
     return { name: match[1], type: match[2], desc: match[3].trim() };
 }
 
@@ -283,14 +286,27 @@ function parseModuleAction(block: ApiRefDocBlock, directives: Directive[], warni
     };
 }
 
+function parseVersionDoc(block: ApiRefDocBlock, directives: Directive[], warnings: string[]): ParsedDocument {
+    checkDirectiveNames(directives, new Set(["version"]), new Set(), warnings);
+    const directive = getSingleDirective(block, directives, "version", true)!;
+    const version = requireValue(directive);
+    if (!/^\d+\.\d+\.\d+$/.test(version)) {
+        fail(directive, `invalid API version "${version}" (expected major.minor.patch)`);
+    }
+    return { kind: "version", location: block, value: version };
+}
+
 function parseDocBlock(block: ApiRefDocBlock, warnings: string[]): ParsedDocument {
     const directives = parseDirectives(block);
-    const rootTags = directives.filter((directive) => ["type", "error", "module"].indexOf(directive.name) !== -1);
+    const rootTags = directives.filter((directive) => ["version", "type", "error", "module"].indexOf(directive.name) !== -1);
     if (rootTags.length !== 1) {
-        fail(block, `expected exactly one root directive (@type, @error, or @module), found ${rootTags.length}`);
+        fail(block, `expected exactly one root directive (@version, @type, @error, or @module), found ${rootTags.length}`);
     }
 
     switch (rootTags[0].name) {
+        case "version":
+            log(`Parsing @version block at ${block.filePath}:${block.line}`);
+            return parseVersionDoc(block, directives, warnings);
         case "type":
             log(`Parsing @type block at ${block.filePath}:${block.line}`);
             return parseTypeDoc(block, directives, warnings);
@@ -306,10 +322,11 @@ function parseDocBlock(block: ApiRefDocBlock, warnings: string[]): ParsedDocumen
 }
 
 function parseApiRefDocs(rootFolderPath: string): { data: api_ref.ApiRefData; blockCount: number } {
-    const data: api_ref.ApiRefData = { types: [], errors: [], modules: [] };
+    const data: Omit<api_ref.ApiRefData, "version"> = { types: [], errors: [], modules: [] };
     const errors: string[] = [];
     const warnings: string[] = [];
     const moduleById = new Map<string, api_ref.ApiRefModule>();
+    let version: string | undefined;
     let blockCount = 0;
 
     const fileCount = parseFilesRecursive(rootFolderPath, (filePath, contents) => {
@@ -321,6 +338,13 @@ function parseApiRefDocs(rootFolderPath: string): { data: api_ref.ApiRefData; bl
             try {
                 const parsed = parseDocBlock(block, warnings);
                 switch (parsed.kind) {
+                    case "version":
+                        if (version !== undefined) {
+                            fail(parsed.location, `API version was already declared as "${version}"`);
+                        }
+                        version = parsed.value;
+                        log(`Parsed API version ${version}`);
+                        break;
                     case "type":
                         data.types.push(parsed.value);
                         log(`Parsed ${parsed.value.type} "${parsed.value.name}"`);
@@ -362,6 +386,9 @@ function parseApiRefDocs(rootFolderPath: string): { data: api_ref.ApiRefData; bl
     if (blockCount === 0) {
         errors.push(`No <API_REF> documentation blocks found under ${rootFolderPath}`);
     }
+    if (version === undefined) {
+        errors.push(`No @version directive found under ${rootFolderPath}`);
+    }
     if (errors.length > 0) {
         console.error(`[api-ref] Found ${errors.length} parsing error(s); output was not written.`);
         for (const error of errors) {
@@ -369,7 +396,7 @@ function parseApiRefDocs(rootFolderPath: string): { data: api_ref.ApiRefData; bl
         }
         throw new Error("API reference parsing failed");
     }
-    return { data, blockCount };
+    return { data: { ...data, version: version! }, blockCount };
 }
 
 function main(): void {

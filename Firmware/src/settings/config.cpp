@@ -206,11 +206,15 @@ inline void convertToJson(const CameraConfig& src, JsonVariant& dst)
 {
     dst["gpio"] = src.gpio;
     dst["xclk_freq_hz"] = src.xclk_freq_hz;
+    dst["vflip"] = src.vflip;
+    dst["hmirror"] = src.hmirror;
 }
 inline void convertFromJson(JsonVariantConst src, CameraConfig& dst)
 {
     dst.gpio = src["gpio"] | dst.gpio;
     dst.xclk_freq_hz = src["xclk_freq_hz"] | dst.xclk_freq_hz;
+    dst.vflip = src["vflip"] | dst.vflip;
+    dst.hmirror = src["hmirror"] | dst.hmirror;
 }
 inline bool canConvertFromJson(JsonVariantConst src, CameraConfig& dst) { return src.is<JsonObject>(); }
 
@@ -394,6 +398,9 @@ inline void convertToJson(const RobotConfig& src, JsonVariant& dst)
     dst["buttons"] = src.buttons;
     dst["analog"] = src.analog;
     dst["imu"] = src.imu;
+    dst["kinematics"] = src.kinematics;
+    dst["body"] = src.body;
+    dst["wifi"] = src.wifi;
 }
 inline void convertFromJson(JsonVariantConst src, RobotConfig& dst) {
     dst.i2c = src["i2c"] | dst.i2c;
@@ -403,6 +410,9 @@ inline void convertFromJson(JsonVariantConst src, RobotConfig& dst) {
     dst.buttons = src["buttons"] | dst.buttons;
     dst.analog = src["analog"] | dst.analog;
     dst.imu = src["imu"] | dst.imu;
+    dst.kinematics = src["kinematics"] | dst.kinematics;
+    dst.body = src["body"] | dst.body;
+    dst.wifi = src["wifi"] | dst.wifi;
 }
 inline bool canConvertFromJson(JsonVariantConst src, RobotConfig& dst) { return src.is<JsonObject>(); }
 

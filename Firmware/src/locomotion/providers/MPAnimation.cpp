@@ -9,12 +9,6 @@ MPAnimation::MPAnimation(const AnimationSequence& animation)
 {
 }
 
-ControlMode MPAnimation::getType() const
-{
-    // Unknown because it shouldn't be used directly, it's a transition state
-    return ControlMode::Unknown;
-}
-
 MPAnimation* MPAnimation::onFinished(std::function<void()> callback)
 {
     finishedCallback = callback;
@@ -54,7 +48,7 @@ Status MPAnimation::onTick(float dt)
     if (currentFrameIndex >= currentAnimation.frames.size())
     {
         if (finishedCallback) finishedCallback();
-        return Status::OutOfBounds; // No more frames to process
+        return Status::Ok; // No more frames to process, just return and wait
     }
 
     const auto& currentFrame = currentAnimation.frames[currentFrameIndex];

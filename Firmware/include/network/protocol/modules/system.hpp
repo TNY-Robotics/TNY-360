@@ -14,11 +14,19 @@ namespace System
     constexpr uint8_t MODULE_ID = 0x00;
 
     /** <API_REF>
+     * @type Version
+     * @desc Version information.
+     * @field major uint8 Major version number.
+     * @field minor uint8 Minor version number.
+     * @field patch uint8 Patch version number.
+     */
+
+    /** <API_REF>
      * @module system 0x00
      * @action ping 0x00
      * @desc Pings the robot to check connection status.
-     * @result protocol_version uint8[3] Protocol version (major, minor, patch).
-     * @result firmware_version uint8[3] Firmware version (major, minor, patch).
+     * @result protocol_version Version Protocol version (major, minor, patch).
+     * @result firmware_version Version Firmware version (major, minor, patch).
      * @impl done
      */
     static void Ping(const RequestContext& ctx, const uint8_t* payload)
@@ -91,11 +99,7 @@ namespace System
      * @action getLogLine 0x04
      * @desc Gets a specific log line by index.
      * @arg index uint8 Index of the log line to retrieve (0-based).
-     * @result timestampMs uint32 Timestamp of the log line in milliseconds since boot.
-     * @result level uint8 Log level (0=Debug, 1=Info, 2=Warning, 3=Error).
-     * @result indent uint8 Indentation level of the log line.
-     * @result tag string Tag associated with the log line.
-     * @result message string Log message.
+     * @result line Log::LineInfo Log line structure (see Log::LineInfo).
      * @impl done
      */
     static void GetLogLine(const RequestContext& ctx, const uint8_t* payload)

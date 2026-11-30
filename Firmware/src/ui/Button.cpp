@@ -63,12 +63,7 @@ namespace Button
 
     Status Init()
     {
-        LOG_SCOPE(TAG, "Button::Init");
-        if (initialized)
-        {
-            LOG_DEBUG(TAG, "Already initialized");
-            return Status::Ok;
-        }
+        if (initialized) return Status::Ok;
 
         gpio_pin_left = static_cast<gpio_num_t>(Settings::GetConfig().buttons.gpio_left);
         gpio_pin_right = static_cast<gpio_num_t>(Settings::GetConfig().buttons.gpio_right);
@@ -95,8 +90,6 @@ namespace Button
             // ErrorHandle(ErrorStruct::ButtonsInitFailed);
             return Status::Unknown;
         }
-
-        LOG_DEBUG(TAG, "Buttons initialized successfully");
 
         initialized = true;
         return Status::Ok;

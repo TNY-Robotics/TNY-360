@@ -95,6 +95,8 @@ struct CameraGpioConfig {
 struct CameraConfig {
     CameraGpioConfig gpio;
     int xclk_freq_hz;
+    bool vflip;
+    bool hmirror;
 };
 
 enum class ScreenType {
@@ -150,6 +152,19 @@ struct WiFiConfig {
     const char* ap_password;
 };
 
+/** <API_REF>
+ * @type JointConfig
+ * @desc Configuration for a single joint.
+ * @field motor_driver_index int32 Channel index of the motor on the motor driver.
+ * @field analog_reader_index int32 Channel index of the motor feedback on the analog reader.
+ * @field min_angle_rad float32 Minimum angle of the joint in radians.
+ * @field max_angle_rad float32 Maximum angle of the joint in radians.
+ * @field is_inverted bool Flag indicating whether the joint is inverted or not.
+ * @field has_feedback bool Flag indicating whether the joint has feedback or not.
+ * @field has_mechanical_stops bool Flag indicating whether the joint has mechanical stops or not.
+ * @field min_stop_rad float32 Minimum angle of the joint's mechanical stop in radians.
+ * @field max_stop_rad float32 Maximum angle of the joint's mechanical stop in radians.
+ */
 struct JointConfig {
     int motor_driver_index;
     int analog_reader_index;

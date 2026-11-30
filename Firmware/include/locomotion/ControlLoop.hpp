@@ -1,5 +1,6 @@
 #pragma once
 #include "common/utils.hpp"
+#include "common/Log.hpp"
 #include "driver/gptimer.h"
 #include "locomotion/providers/MotionProvider.hpp"
 
@@ -41,9 +42,10 @@ public:
     /**
      * @brief Sets the control mode of the robot.
      * @param mode The control mode to set.
+     * @param force_reload Force the underlying motion provider to be changed, even if the control mode is the same as before
      * @return Error code indicating success or failure.
      */
-    Status setControlMode(ControlMode mode);
+    Status setControlMode(ControlMode mode, bool force_reload = false);
 
     /**
      * @brief Gets the current control mode of the robot.
@@ -73,8 +75,14 @@ public:
     T* getMotionProvider()
     {
         MotionProvider* mp = pending_motion_provider_flag ? pending_motion_provider : motion_provider;
-        if (!mp) return nullptr;
-        if (mp->getType() != T().getType()) return nullptr;
+        if (!mp) {
+            LOG_ERROR(TAG, "No motion provider is currently set");
+            return nullptr;
+        }
+        if (mp->getType() != T::GetType()) {
+            LOG_ERROR(TAG, "Motion provider type mismatch. Expected [%d], got [%d]", T::GetType(), mp->getType());
+            return nullptr;
+        }
         return static_cast<T*>(mp);
     }
 
@@ -119,5 +127,5 @@ private:
     bool pending_motion_provider_flag = false;
 
     /// @brief Current control mode of the robot (default : Body).
-    ControlMode control_mode = ControlMode::Body;
+    ControlMode control_mode = ControlMode::Unknown;
 };

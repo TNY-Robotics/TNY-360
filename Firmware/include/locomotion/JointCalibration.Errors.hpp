@@ -91,13 +91,13 @@ public:
 
 /** <API_REF>
  * @error 0x08020503 CalibrationFailed
- * @desc Motor calibration sequence failed. See above errors for more details.
- * @fix Check motor assembly, wiring, and ensure that the motor is centered and properly connected.
+ * @desc Joint calibration sequence failed. See above errors for more details.
+ * @fix Check joint assembly, wiring, and ensure that the motor is centered and properly connected.
  */
-class ErrorEventMotorCalibrationFailed : public Error::ErrorEventBuilder
+class ErrorEventJointCalibrationFailed : public Error::ErrorEventBuilder
 {
 public:
-    ErrorEventMotorCalibrationFailed(uint8_t motor_channel, uint8_t analog_channel) :
+    ErrorEventJointCalibrationFailed(uint8_t motor_channel, uint8_t analog_channel) :
         ErrorEventBuilder(Error::ModuleID::MotorController, SubmoduleID::Calibration, CodeID::CalibrationFailed, Error::ErrorSeverity::Error)
     {
         appendPayload(motor_channel);

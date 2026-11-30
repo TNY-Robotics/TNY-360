@@ -204,8 +204,6 @@ namespace Menus
             return Status::Failure;
         }
 
-        LOG_DEBUG(TAG, "Menus initialized successfully");
-
         return Status::Ok;
     }
 

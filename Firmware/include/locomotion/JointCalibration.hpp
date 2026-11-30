@@ -3,27 +3,47 @@
 #include "common/Error.hpp"
 #include "locomotion/Joint.hpp"
 
-namespace MotorCalibration
+namespace JointCalibration
 {
-    struct CalibrationState
+    /** <API_REF>
+     * @type JointCalibration::CalibrationStateFlag
+     * @desc Calibration state of a joint.
+     * @value UNCALIBRATED The joint is not calibrated. Default values used.
+     * @value CALIBRATING The joint is currently being calibrated (see CalibrationState::progress).
+     * @value CALIBRATED The joint is calibrated.
+     * @value ERROR An error occurred during calibration (see CalibrationState::error_id).
+     */
+    enum class CalibrationStateFlag : uint8_t
     {
-        Joint::Id joint_id = Joint::Id::Count; // The joint being calibrated
-        float progress = 0.0f;                 // Progress of the calibration (0.0 to 1.0)
-        bool has_error;                        // Flag indicating if an error occurred
-        uint16_t error_id;                     // Error event id, only valid if an error occurred
-        bool running;                          // Flag indicating if a calibration is currently running
-    };
-
-    enum class JointCalibrationState : uint8_t
-    {
+        /// @brief The joint is not calibrated. Default values used.
         UNCALIBRATED = 0,
+        /// @brief The joint is currently being calibrated (see CalibrationState::progress).
         CALIBRATING = 1,
+        /// @brief The joint is calibrated.
         CALIBRATED = 2,
+        /// @brief An error occurred during calibration (see CalibrationState::error_id).
         ERROR = 3,
     };
 
     /** <API_REF>
-     * @type MotorCalibration::CalibrationData
+     * @type JointCalibration::CalibrationState
+     * @desc Calibration state of a joint.
+     * @field flag JointCalibration::CalibrationStateFlag Current calibration state of the joint (flag).
+     * @field progress float32 Progress of the calibration (0.0 to 1.0).
+     * @field error_id uint16 Error event id, only valid if an error occurred.
+     */
+    struct CalibrationState
+    {
+        /// @brief Current calibration state of the joint (flag)
+        CalibrationStateFlag flag = CalibrationStateFlag::UNCALIBRATED;
+        /// @brief Progress of the calibration (0.0 to 1.0)
+        float progress = 0.0f;
+        /// @brief Error event id, only valid if an error occurred
+        uint16_t error_id;
+    };
+
+    /** <API_REF>
+     * @type JointCalibration::CalibrationData
      * @desc Calibration data of a motor.
      * @field dc_min float32 Minimum Duty Cycle value corresponding to the minimum physical position of the motor.
      * @field dc_max float32 Maximum Duty Cycle value corresponding to the maximum physical position of the motor.
@@ -58,14 +78,14 @@ namespace MotorCalibration
     };
 
     /**
-     * @brief Initialize the MotorCalibration module (if already initialized, will only load joint calibration).
+     * @brief Initialize the JointCalibration module (if already initialized, will only load joint calibration).
      * @param joint The joint to initialize the calibration for.
      * @return Error code indicating success or failure.
      */
     Status Init(Joint::Id joint);
 
     /**
-     * @brief Deinitialize the MotorCalibration module.
+     * @brief Deinitialize the JointCalibration module.
      * @return Error code indicating success or failure.
      */
     Status Deinit();
@@ -87,10 +107,11 @@ namespace MotorCalibration
     Status StopJointCalibration();
 
     /**
-     * @brief Get the current calibration process state.
-     * @return Calibration state (target joint, progress, etc.)
+     * @brief Get a joint's calibration state
+     * @param joint The joint to get the calibration state for.
+     * @return The calibration state of the joint.
      */
-    const CalibrationState& GetCalibrationState();
+    const CalibrationState& GetJointCalibrationState(Joint::Id joint);
 
     /**
      * @brief Get a joint's calibration data
@@ -115,11 +136,4 @@ namespace MotorCalibration
      * @return Error code indicating success or failure.
      */
     Status DeleteJointCalibrationData(Joint::Id joint, bool save = true);
-
-    /**
-     * @brief Get a joint's calibration state
-     * @param joint The joint to get the calibration state for.
-     * @return The calibration state of the joint.
-     */
-    JointCalibrationState GetJointCalibrationState(Joint::Id joint);
 }

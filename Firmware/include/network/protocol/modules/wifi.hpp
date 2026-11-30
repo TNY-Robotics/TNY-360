@@ -15,7 +15,7 @@ namespace WiFi
 
     /** <API_REF>
      * @module wifi 0x10
-     * @action ConnectToAP 0x00
+     * @action connectToAP 0x00
      * @desc Connects to a Wi-Fi access point with the given SSID and password.
      * @arg ssid string The SSID of the access point to connect to.
      * @arg password string The password of the access point to connect to.
@@ -49,7 +49,7 @@ namespace WiFi
 
     /** <API_REF>
      * @module wifi 0x10
-     * @action DisconnectFromAP 0x01
+     * @action disconnectFromAP 0x01
      * @desc Disconnects from the currently connected access point.
      * @impl done
      */
@@ -66,7 +66,7 @@ namespace WiFi
 
     /** <API_REF>
      * @module wifi 0x10
-     * @action HasStoredAPCredentials 0x02
+     * @action hasStoredAPCredentials 0x02
      * @desc Returns whether a known access point is stored in the robot's memory.
      * @result has_credentials bool Whether a known access point is stored in the robot's memory
      * @impl done
@@ -85,7 +85,7 @@ namespace WiFi
 
     /** <API_REF>
      * @module wifi 0x10
-     * @action ForgetStoredAPCredentials 0x03
+     * @action forgetStoredAPCredentials 0x03
      * @desc Forgets the stored access point credentials in the robot's memory.
      * @impl done
      */
@@ -102,7 +102,7 @@ namespace WiFi
 
     /** <API_REF>
      * @module wifi 0x10
-     * @action StartAP 0x04
+     * @action startAP 0x04
      * @desc Starts the robot's access point.
      * @impl done
      */
@@ -119,7 +119,7 @@ namespace WiFi
 
     /** <API_REF>
      * @module wifi 0x10
-     * @action StopAP 0x05
+     * @action stopAP 0x05
      * @desc Stops the robot's access point.
      * @impl done
      */
@@ -136,7 +136,7 @@ namespace WiFi
 
     /** <API_REF>
      * @module wifi 0x10
-     * @action GetState 0x06
+     * @action getState 0x06
      * @desc Returns the current state of the WiFiManager, see WiFiManager::State for more details.
      * @result state WiFi::State Current state of the WiFiManager.
      * @impl done
@@ -150,7 +150,7 @@ namespace WiFi
 
     /** <API_REF>
      * @module wifi 0x10
-     * @action GetMode 0x07
+     * @action getMode 0x07
      * @desc Returns the current mode of the WiFiManager, see WiFiManager::Mode for more details.
      * @result mode WiFi::Mode Current mode of the WiFiManager, deduced from the current state.
      * @impl done
@@ -164,7 +164,7 @@ namespace WiFi
 
     /** <API_REF>
      * @module wifi 0x10
-     * @action GetSSID 0x08
+     * @action getSSID 0x08
      * @desc Returns the SSID of the currently connected WiFi network.
      * @result ssid string The SSID of the currently connected WiFi network.
      * @impl done
@@ -186,7 +186,7 @@ namespace WiFi
 
     /** <API_REF>
      * @module wifi 0x10
-     * @action GetIPAddr 0x09
+     * @action getIPAddr 0x09
      * @desc Returns the IP address of the robot on the currently connected WiFi network.
      * @result ip_addr string The IP address of the robot.
      * @impl done
@@ -207,7 +207,7 @@ namespace WiFi
 
     /** <API_REF>
      * @module wifi 0x10
-     * @action GetMACAddr 0x0A
+     * @action getMACAddr 0x0A
      * @desc Returns the MAC address of the robot.
      * @result mac_addr string The MAC address of the robot.
      * @impl done
@@ -228,7 +228,7 @@ namespace WiFi
 
     /** <API_REF>
      * @module wifi 0x10
-     * @action ScanAP 0x0B
+     * @action scanAP 0x0B
      * @desc Scans for available Wi-Fi access points and returns them as a list.
      * @result nb_aps uint16 The number of access points found.
      * @result aps WiFi::APDescription[] An array of WiFi::APDescription structures, each containing the SSID, RSSI, and encryption type of an access point.
@@ -284,7 +284,7 @@ namespace WiFi
         GetSSID,                   // 0x08
         GetIPAddr,                 // 0x09
         GetMACAddr,                // 0x0A
-        ScanAP,                   // 0x0B
+        ScanAP,                    // 0x0B
     };
 
     static void Register(Dispatcher& dispatcher)

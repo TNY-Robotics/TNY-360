@@ -1,10 +1,10 @@
-#include "locomotion/MotorCalibration.hpp"
-#include "locomotion/MotorCalibration/get_feedback_noise.hpp"
-#include "locomotion/MotorCalibration/check_feedback_inversion.hpp"
-#include "locomotion/MotorCalibration/get_feedback_latency.hpp"
-#include "locomotion/MotorCalibration/get_deadband_size.hpp"
-#include "locomotion/MotorCalibration/get_physical_bound.hpp"
-#include "locomotion/MotorCalibration.Errors.hpp"
+#include "locomotion/JointCalibration.hpp"
+#include "locomotion/JointCalibration/get_feedback_noise.hpp"
+#include "locomotion/JointCalibration/check_feedback_inversion.hpp"
+#include "locomotion/JointCalibration/get_feedback_latency.hpp"
+#include "locomotion/JointCalibration/get_deadband_size.hpp"
+#include "locomotion/JointCalibration/get_physical_bound.hpp"
+#include "locomotion/JointCalibration.Errors.hpp"
 #include "locomotion/Joint.hpp"
 #include "common/Log.hpp"
 #include "Robot.hpp"
@@ -16,19 +16,19 @@ constexpr float DC_MAX = 2.5f; // max duty cycle for servomotors (2.5ms pulse wi
 constexpr float ANGLE_MIN = 0.0f; // min angle for servomotors (0° in radians)
 constexpr float ANGLE_MAX = 3.14159f; // max angle for servomotors (180° in radians)
 
-namespace MotorCalibration
+namespace JointCalibration
 {
     namespace internal
     {
         bool initialized = false;
 
         CalibrationData calibration_data_registry[(int)Joint::Id::Count];
-        JointCalibrationState calibration_state_registry[(int)Joint::Id::Count];
+        CalibrationState calibration_state_registry[(int)Joint::Id::Count];
         bool calibration_data_loaded[(int)Joint::Id::Count] = { false };
 
-        CalibrationState current_calibration_state;
         TaskHandle_t calibration_task_handle;
         NVS::Handle* nvshandle_ptr;
+        Joint::Id current_calibrating_joint_id = Joint::Id::Count;
 
         /// @brief Creates a default *valid but not safe* calibration data for a joint based on its configuration.
         /// @param config Joint configuration
@@ -39,8 +39,8 @@ namespace MotorCalibration
             const float fb_180d = config.has_feedback ? 2.8f : 0.0f;
             const float dc_0d = DC_MIN;
             const float dc_180d = DC_MAX;
-            const float min_stop_angle_ratio = (config.min_angle_rad - ANGLE_MIN) / (ANGLE_MAX - ANGLE_MIN);
-            const float max_stop_angle_ratio = (config.max_angle_rad - ANGLE_MIN) / (ANGLE_MAX - ANGLE_MIN);
+            const float min_stop_angle_ratio = (config.min_stop_rad - ANGLE_MIN) / (ANGLE_MAX - ANGLE_MIN);
+            const float max_stop_angle_ratio = (config.max_stop_rad - ANGLE_MIN) / (ANGLE_MAX - ANGLE_MIN);
 
             return CalibrationData{
                 .dc_min = dc_0d + min_stop_angle_ratio * (dc_180d-dc_0d),
@@ -86,11 +86,11 @@ namespace MotorCalibration
                     return Status::NotFound;
                 }
                 calibration_data = create_default_calibration(joint_ptr->getConfig());
-                calibration_state_registry[(int)joint] = JointCalibrationState::UNCALIBRATED;
+                calibration_state_registry[(int)joint].flag = CalibrationStateFlag::UNCALIBRATED;
             }
             else
             {
-                calibration_state_registry[(int)joint] = JointCalibrationState::CALIBRATED;
+                calibration_state_registry[(int)joint].flag = CalibrationStateFlag::CALIBRATED;
             }
 
             return Status::Ok;
@@ -120,6 +120,8 @@ namespace MotorCalibration
             BoundDescription min_bound;
             BoundDescription max_bound;
 
+            CalibrationState& current_calibration_state = internal::calibration_state_registry[(int)joint.getId()];
+
             LOG_SCOPE(TAG, "Starting Motor Calibration [joint_id=%d]", joint.getId());
             current_calibration_state.progress = 0.0f;
 
@@ -137,7 +139,7 @@ namespace MotorCalibration
                 RETURN_ON_ERROR(MotorDriver::DisableAllMotors());
                 vTaskDelay(pdMS_TO_TICKS(500));
             }
-            internal::current_calibration_state.progress = 0.1f;
+            current_calibration_state.progress = 0.1f;
 
             // Move motor to center
             LOG_DEBUG(TAG, "Moving to center (duty cycle: %.2f)", dc_center);
@@ -146,7 +148,7 @@ namespace MotorCalibration
                 RETURN_ON_ERROR(MotorDriver::SendData());
                 vTaskDelay(pdMS_TO_TICKS(1000));
             }
-            internal::current_calibration_state.progress = 0.2f;
+            current_calibration_state.progress = 0.2f;
 
             if (joint.getConfig().has_feedback)
             {
@@ -157,11 +159,14 @@ namespace MotorCalibration
                     if (Status err = get_feedback_noise(params, analog_channel, noise_v); err != Status::Ok)
                     {
                         // LOG_ERROR(TAG, "Feedback noise detection failed with error [%s]", ErrorToString(err));
+                        // TODO : Register error event
+                        //        + current_calibration_state.error_id
+                        current_calibration_state.flag = CalibrationStateFlag::ERROR;
                         return Status::Unknown;
                     }
                     LOG_DEBUG(TAG, "==> Feedback noise is %.3f V", noise_v);
                 }
-                internal::current_calibration_state.progress = 0.3f;
+                current_calibration_state.progress = 0.3f;
 
                 // Check feedback inversion
                 LOG_DEBUG(TAG, "Checking feedback inversion");
@@ -173,11 +178,14 @@ namespace MotorCalibration
                     if (Status err = check_feedback_inversion(params, motor_channel, analog_channel, fb_inverted); err != Status::Ok)
                     {
                         // LOG_ERROR(TAG, "Feedback invertion detection failed with error [%s]", ErrorToString(err));
+                        // TODO : Register error event
+                        //        + current_calibration_state.error_id
+                        current_calibration_state.flag = CalibrationStateFlag::ERROR;
                         return Status::Unknown;
                     }
                     LOG_DEBUG(TAG, "==> Feedback inverted : %s", fb_inverted? "true": "false");
                 }
-                internal::current_calibration_state.progress = 0.4f;
+                current_calibration_state.progress = 0.4f;
 
                 // Test feedback latency
                 LOG_DEBUG(TAG, "Estimating feedback latency");
@@ -191,11 +199,14 @@ namespace MotorCalibration
                     if (Status err = get_feedback_latency(params, motor_channel, analog_channel, fb_latency_ms); err != Status::Ok)
                     {
                         // LOG_ERROR(TAG, "Feedback latency estimation failed with error [%s]", ErrorToString(err));
+                        // TODO : Register error event
+                        //        + current_calibration_state.error_id
+                        current_calibration_state.flag = CalibrationStateFlag::ERROR;
                         return Status::Unknown;
                     }
                     LOG_DEBUG(TAG, "==> Feedback latency : %.1f ms", fb_latency_ms);
                 }
-                internal::current_calibration_state.progress = 0.5f;
+                current_calibration_state.progress = 0.5f;
 
                 // Test deadband size
                 LOG_DEBUG(TAG, "Testing deadband size");
@@ -214,13 +225,16 @@ namespace MotorCalibration
                         if (Status err = get_deadband_size(params, motor_channel, analog_channel, db_size); err != Status::Ok)
                         {
                             // LOG_ERROR(TAG, "Deadband size estimation failed with error [%s]", ErrorToString(err));
+                            // TODO : Register error event
+                            //        + current_calibration_state.error_id
+                            current_calibration_state.flag = CalibrationStateFlag::ERROR;
                             return Status::Unknown;
                         }
                     }
                     LOG_DEBUG(TAG, "==> Deadband size : %.2f ms (%.2f deg)", db_size, db_size * 90.f);
                 }
             }
-            internal::current_calibration_state.progress = 0.6f;
+            current_calibration_state.progress = 0.6f;
 
             // Test min bound
             LOG_DEBUG(TAG, "Detecting minimum bound");
@@ -234,11 +248,14 @@ namespace MotorCalibration
                 if (Status err = get_physical_bound(params, motor_channel, analog_channel, min_bound); err != Status::Ok)
                 {
                     // LOG_ERROR(TAG, "Minimum bound detection failed with error [%s]", ErrorToString(err));
+                    // TODO : Register error event
+                    //        + current_calibration_state.error_id
+                    current_calibration_state.flag = CalibrationStateFlag::ERROR;
                     return Status::Unknown;
                 }
                 LOG_DEBUG(TAG, "==> Minimum bound : %.2f Duty cycle and %.2f V", min_bound.dc_value, min_bound.fb_value);
             }
-            internal::current_calibration_state.progress = 0.7f;
+            current_calibration_state.progress = 0.7f;
 
             // Test max bound
             LOG_DEBUG(TAG, "Detecting maximum bound");
@@ -252,11 +269,14 @@ namespace MotorCalibration
                 if (Status err = get_physical_bound(params, motor_channel, analog_channel, max_bound); err != Status::Ok)
                 {
                     // LOG_ERROR(TAG, "Maximum bound detection failed with error [%s]", ErrorToString(err));
+                    // TODO : Register error event
+                    //        + current_calibration_state.error_id
+                    current_calibration_state.flag = CalibrationStateFlag::ERROR;
                     return Status::Unknown;
                 }
                 LOG_DEBUG(TAG, "==> Maximum bound : %.2f Duty cycle and %.2f V", max_bound.dc_value, max_bound.fb_value);
             }
-            internal::current_calibration_state.progress = 0.8f;
+            current_calibration_state.progress = 0.8f;
 
             // Test max speed
             LOG_DEBUG(TAG, "Testing maximum speed");
@@ -264,7 +284,7 @@ namespace MotorCalibration
                 // TODO : Implement max speed estimation (by moving between the two bounds and measuring the time)
                 LOG_WARNING(TAG, "Maximum speed estimation not implemented yet, defaulting to 6.0 rad/s");
             }
-            internal::current_calibration_state.progress = 0.9f;
+            current_calibration_state.progress = 0.9f;
 
             LOG_DEBUG(TAG, "Calibration complete, centering motor before disabling it");
             {
@@ -287,7 +307,10 @@ namespace MotorCalibration
                 calibration_data.fb_latency_ms = joint.getConfig().has_feedback? fb_latency_ms : 0.f;
                 calibration_data.max_speed = 6.0f; // TODO: implement max speed estimation
             }
-            internal::current_calibration_state.progress = 1.0f;
+            current_calibration_state.progress = 1.0f;
+
+            // NOTE : Not setting "Calibrated" here, because we still need to save it in the parent function
+            // current_calibration_state.flag = CalibrationStateFlag::CALIBRATED;
 
             return Status::Ok;
         }
@@ -313,7 +336,9 @@ namespace MotorCalibration
             // Set all joints to uncalibrated state
             for (int i = 0; i < (int)Joint::Id::Count; i++)
             {
-                internal::calibration_state_registry[i] = JointCalibrationState::UNCALIBRATED;
+                internal::calibration_state_registry[i].flag = CalibrationStateFlag::UNCALIBRATED;
+                internal::calibration_state_registry[i].progress = 0.0f;
+                internal::calibration_state_registry[i].error_id = 0;
             }
 
             internal::initialized = true;
@@ -324,6 +349,7 @@ namespace MotorCalibration
 
         if (Status err = internal::load_calibration_data(joint); err != Status::Ok)
         {
+            LOG_ERROR(TAG, "Failed to load calibration data for joint [%d]. Error [%s]", (int)joint, StatusToString(err));
             return err;
         }
 
@@ -346,7 +372,7 @@ namespace MotorCalibration
     {
         if (!internal::initialized) return Status::InvalidState;
         if (joint_id >= Joint::Id::Count) return Status::InvalidArgs;
-        if (internal::calibration_task_handle || internal::current_calibration_state.running)
+        if (internal::calibration_task_handle)
             return Status::InvalidState; // Calibration already running
 
         Joint* joint_ptr = Joint::GetJoint(joint_id);
@@ -361,14 +387,19 @@ namespace MotorCalibration
             LOG_ERROR(TAG, "Joint [%d] does not have mechanical stops. Calibration isn't available.", (int)joint_id);
             return Status::Failure;
         }
-        
-        LOG_INFO(TAG, "Starting motor calibration");
-        internal::current_calibration_state.running = true;        
 
-        Joint::Id* joint_id_ptr = new Joint::Id(joint_id); // allocate on heap to pass to task
+        CalibrationState& current_calibration_state = internal::calibration_state_registry[(int)joint_id];
+        
+        LOG_INFO(TAG, "Starting joint calibration");
+        current_calibration_state.flag = CalibrationStateFlag::CALIBRATING;
+        current_calibration_state.progress = 0.0f;
+        current_calibration_state.error_id = 0;
+
+        // Set the current calibrating joint id for reference in the task
+        internal::current_calibrating_joint_id = joint_id;
+
         BaseType_t ret = xTaskCreatePinnedToCore([](void* param) {
-            Joint::Id* joint_id_ptr = (Joint::Id*)param;
-            Joint::Id joint_id = *joint_id_ptr;
+            Joint::Id joint_id = internal::current_calibrating_joint_id; // copy from internal variable (safer)
             Joint* joint_ptr = Joint::GetJoint(joint_id);
             
             ControlLoop& ctrl = Robot::GetInstance().getControlLoop();
@@ -399,12 +430,6 @@ namespace MotorCalibration
             }
 
             {
-                MotorCalibration::CalibrationState& calib_state = internal::current_calibration_state;
-                calib_state.joint_id = joint_id;
-                calib_state.progress = 0.0f;
-                calib_state.has_error = false;
-                calib_state.error_id = 0;
-
                 // Local copy of the current calibration
                 CalibrationData calib_data = internal::calibration_data_registry[(int)joint_id];
                 Status err = internal::run_calibration_sequence(calib_data, *joint_ptr);
@@ -414,29 +439,28 @@ namespace MotorCalibration
 
                 if (err != Status::Ok)
                 {
-                    LOG_ERROR(TAG, "Motor calibration failed with error [%s]", StatusToString(err));
-                    Error::RegisterErrorEvent(ErrorEventMotorCalibrationFailed(joint_ptr->getConfig().motor_driver_index, joint_ptr->getConfig().analog_reader_index));
-                    calib_state.has_error = true;
-                    calib_state.error_id = Error::GetErrorEventByIndex(0).eventId;
-                    internal::calibration_state_registry[(int)joint_id] = JointCalibrationState::ERROR;
+                    LOG_ERROR(TAG, "Joint calibration failed with error [%s]", StatusToString(err));
+                    // Error state and error_id have already been set in the calibration sequence function
                     goto task_cleanup;
                 }
                 else
                 {
-                    LOG_INFO(TAG, "Motor calibrated, saving calibration data");
+                    LOG_INFO(TAG, "Joint calibrated, saving calibration data");
 
                     // Save the calibration data to NVS
                     internal::calibration_data_registry[(int)joint_id] = calib_data;
                     if (Status err = internal::save_calibration_data(joint_id); err != Status::Ok)
                     {
                         LOG_ERROR(TAG, "Failed to save calibration data to NVS. Error [%s]", StatusToString(err));
-                        internal::calibration_state_registry[(int)joint_id] = JointCalibrationState::ERROR;
-                        // TODO : as_error + error event trigger
+                        internal::calibration_state_registry[(int)joint_id].flag = CalibrationStateFlag::ERROR;
+                        // TODO : Register error event
+                        //        + current_calibration_state.error_id
                     }
                     else
                     {
-                        internal::calibration_state_registry[(int)joint_id] = JointCalibrationState::CALIBRATED;
-                        LOG_INFO(TAG, "Motor calibration completed successfully");
+                        LOG_INFO(TAG, "Joint calibration completed successfully");
+                        internal::calibration_state_registry[(int)joint_id].flag = CalibrationStateFlag::CALIBRATED;
+                        // All good :)
                     }
                 }
             }
@@ -455,17 +479,15 @@ namespace MotorCalibration
 task_cleanup:
             // clean up task
             internal::calibration_task_handle = nullptr;
-            internal::current_calibration_state.running = false;
-            delete joint_id_ptr; // free the allocated memory for joint_id
+            internal::current_calibrating_joint_id = Joint::Id::Count;
             vTaskDelete(nullptr);
-        }, "MotorCalib", 4096, joint_id_ptr, tskIDLE_PRIORITY + 1, &internal::calibration_task_handle, CORE_BRAIN);
+        }, "MotorCalib", 4096, nullptr, tskIDLE_PRIORITY + 1, &internal::calibration_task_handle, CORE_BRAIN);
 
         if (ret != pdPASS)
         {
             LOG_ERROR(TAG, "Failed to create calibration task");
-            internal::current_calibration_state.running = false;
             internal::calibration_task_handle = nullptr;
-            delete joint_id_ptr;
+            internal::current_calibrating_joint_id = Joint::Id::Count;
             return Status::NoMemory;
         }
 
@@ -482,8 +504,9 @@ task_cleanup:
             return Status::Ok;
         }
 
-        vTaskDelete(internal::calibration_task_handle);
         internal::calibration_task_handle = nullptr;
+        internal::current_calibrating_joint_id = Joint::Id::Count;
+        vTaskDelete(internal::calibration_task_handle);
 
         // Disable all the motors for safety
         for (int i = 0; i < (int)Joint::Id::Count; i++)
@@ -492,16 +515,12 @@ task_cleanup:
             if (joint) joint->disable();
         }
 
-        internal::current_calibration_state.running = false;
-        internal::current_calibration_state.progress = 0.0f;
-        internal::current_calibration_state.has_error = false;
-
         return Status::Ok;
     }
 
-    const CalibrationState& GetCalibrationState()
+    const CalibrationState& GetJointCalibrationState(Joint::Id joint_id)
     {
-        return internal::current_calibration_state;
+        return internal::calibration_state_registry[(int)joint_id];
     }
 
     const CalibrationData& GetJointCalibrationData(Joint::Id joint)
@@ -515,12 +534,17 @@ task_cleanup:
         if (joint >= Joint::Id::Count) return Status::InvalidArgs;
 
         internal::calibration_data_registry[(int)joint] = data;
-        internal::calibration_state_registry[(int)joint] = JointCalibrationState::CALIBRATED;
+        internal::calibration_state_registry[(int)joint].flag = CalibrationStateFlag::CALIBRATED;
+        internal::calibration_state_registry[(int)joint].progress = 1.0f;
+        internal::calibration_state_registry[(int)joint].error_id = 0;
 
         if (save)
         {
             if (Status err = internal::save_calibration_data(joint); err != Status::Ok)
+            {
+                LOG_ERROR(TAG, "Failed to save calibration data to NVS with error [%s]", StatusToString(err));
                 return err;
+            }
         }
         return Status::Ok;
     }
@@ -538,18 +562,18 @@ task_cleanup:
         }
 
         internal::calibration_data_registry[(int)joint] = internal::create_default_calibration(joint_ptr->getConfig());
-        internal::calibration_state_registry[(int)joint] = JointCalibrationState::UNCALIBRATED;
+        internal::calibration_state_registry[(int)joint].flag = CalibrationStateFlag::UNCALIBRATED;
+        internal::calibration_state_registry[(int)joint].progress = 0.0f;
+        internal::calibration_state_registry[(int)joint].error_id = 0;
 
         if (save)
         {
             if (Status err = internal::delete_calibration_data(joint); err != Status::Ok)
+            {
+                LOG_ERROR(TAG, "Failed to delete calibration data from NVS with error [%s]", StatusToString(err));
                 return err;
+            }
         }
         return Status::Ok;
-    }
-
-    JointCalibrationState GetJointCalibrationState(Joint::Id joint)
-    {
-        return internal::calibration_state_registry[(int)joint];
     }
 }

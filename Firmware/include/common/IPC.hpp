@@ -67,11 +67,12 @@ namespace IPC
         {
             return (xQueueReceive(data_queue, value, 0) == pdTRUE);
         }
+
     private:
         /// @brief The buffer for the FreeRTOS queue.
-        DRAM_ATTR static uint8_t queue_buffer[sizeof(T)];
+        uint8_t queue_buffer[sizeof(T)];
         /// @brief The static structure for the FreeRTOS queue.
-        DRAM_ATTR static StaticQueue_t queue_struct;
+        StaticQueue_t queue_struct;
         /// @brief The handle for the FreeRTOS queue.
         QueueHandle_t data_queue;
     };

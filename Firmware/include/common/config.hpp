@@ -63,7 +63,7 @@ constexpr uint8_t PROTOCOL_MAX_COMMANDS_HANDLERS = 255;
 
 /** Timer management **/
 // Control loop frequency
-constexpr int CONTROL_LOOP_FREQ_HZ = 200; // Hz
+constexpr int CONTROL_LOOP_FREQ_HZ = 50; // Hz
 // Resolution of the control loop timer
 constexpr int TIMER_RESOLUTION = 1'000'000; // 1Mhz, 1 us
 // [][] calculated values below, do not edit manually
@@ -88,7 +88,7 @@ constexpr uint8_t MOTOR_DRIVER_I2C_ADDR = 0x40;
 // I2C clock speed for motor driver communication
 constexpr uint32_t MOTOR_DRIVER_I2C_CLOCK = 400'000; // 1'000'000; // Hz
 // PWM frequency for the motor driver (standard servo frequency)
-constexpr float MOTOR_DRIVER_PWM_FREQUENCY_HZ = 200.f; // In Hz.
+constexpr float MOTOR_DRIVER_PWM_FREQUENCY_HZ = 50.f; // In Hz.
 // NOTE : Internal robot motor update is driven by the main timer at CONTROL_LOOP_FREQ_HZ
 
 /** Menu **/

@@ -5,7 +5,7 @@
 #include "common/analysis/ArrayStats.hpp"
 #include "drivers/AnalogDriver.hpp"
 #include "drivers/MotorDriver.hpp"
-#include "locomotion/MotorCalibration.Errors.hpp"
+#include "locomotion/JointCalibration.Errors.hpp"
 #include <cmath>
 
 struct DeadbandSizeParams

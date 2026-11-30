@@ -658,18 +658,15 @@ Status WiFiManager::__erase_stored_credentials()
 
 void WiFiManager::on_ap_connecting()
 {
-    LOG_DEBUG(TAG, "[EVENT] WiFi connecting to AP");
     state = Connecting; // Will transition to Connected or ConnectFailed state in wifi event callback after connection attempt
 }
 
 void WiFiManager::on_ap_connected()
 {
-    LOG_DEBUG(TAG, "[EVENT] WiFi connected to AP");
     state = Connected;
 
     if (temp_credentials.should_store_credentials)
     {
-        LOG_DEBUG(TAG, "Storing WiFi credentials to NVS");
         if (Status err = __save_credentials(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to save WiFi credentials to NVS: %d", static_cast<int>(err));
@@ -679,23 +676,19 @@ void WiFiManager::on_ap_connected()
 
 void WiFiManager::on_ap_disconnecting()
 {
-    LOG_DEBUG(TAG, "[EVENT] WiFi disconnecting from AP");
     state = Disconnecting; // Will transition to Initialized state in wifi event callback after disconnection is complete
     strncpy(ip_addr, "", sizeof(ip_addr)); // Clear IP address
 }
 
 void WiFiManager::on_ap_disconnected()
 {
-    LOG_DEBUG(TAG, "[EVENT] WiFi disconnected from AP");
     state = Initialized;
 }
 
 void WiFiManager::on_ap_failed_connect()
 {
-    LOG_DEBUG(TAG, "[EVENT] WiFi failed to connect to AP");
     if (should_fallback_to_ap)
     {
-        LOG_DEBUG(TAG, "Falling back to AP mode");
         if (Status err = __start_ap(Settings::GetConfig().wifi.ap_ssid, Settings::GetConfig().wifi.ap_password); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to start AP after failed connection: %d", static_cast<int>(err));
@@ -706,26 +699,22 @@ void WiFiManager::on_ap_failed_connect()
 
 void WiFiManager::on_ap_starting()
 {
-    LOG_DEBUG(TAG, "[EVENT] WiFi AP starting");
     state = Starting; // Will transition to Started state in wifi event callback after AP is started
 }
 
 void WiFiManager::on_ap_started()
 {
-    LOG_DEBUG(TAG, "[EVENT] WiFi AP started");
     state = Started;
     sprintf(ip_addr, "192.168.4.1"); // Default AP IP
 }
 
 void WiFiManager::on_ap_stopping()
 {
-    LOG_DEBUG(TAG, "[EVENT] WiFi AP stopping");
     state = Stopping; // Will transition to Initialized state in wifi event callback after AP is stopped
     ip_addr[0] = '\0'; // Clear IP address
 }
 
 void WiFiManager::on_ap_stopped()
 {
-    LOG_DEBUG(TAG, "[EVENT] WiFi AP stopped");
     state = Initialized;
 }

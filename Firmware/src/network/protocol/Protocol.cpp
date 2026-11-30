@@ -56,7 +56,7 @@ void Protocol::Dispatcher::registerModule(uint8_t module_id, ActionCallback* act
 void Protocol::Dispatcher::handlePacket(ITransport* transport, void* context, const uint8_t* buffer, size_t len) {
     if (len < sizeof(MessageHeader))
     {
-        LOG_DEBUG(TAG, "Packet is too small (%u < %d)", len, sizeof(MessageHeader));
+        LOG_ERROR(TAG, "Packet is too small (%u < %d)", len, sizeof(MessageHeader));
         return;
     }
 
@@ -64,7 +64,7 @@ void Protocol::Dispatcher::handlePacket(ITransport* transport, void* context, co
     
     if (header->type != MessageType::Request)
     {
-        LOG_DEBUG(TAG, "Packet isn't of type request (%u != 1)", header->type);
+        LOG_ERROR(TAG, "Packet isn't of type request (%u != 1)", header->type);
         return;
     }
 
@@ -80,13 +80,13 @@ void Protocol::Dispatcher::handlePacket(ITransport* transport, void* context, co
 
     Module& mod = modules[module_id];
     if (mod.actions == nullptr) {
-        LOG_DEBUG(TAG, "Module %u not found", module_id);
+        LOG_ERROR(TAG, "Module %u not found", module_id);
         ctx.respond(ResponseStatus::UnknownModule);
         return; 
     }
 
     if (action_id >= mod.nb_actions || mod.actions[action_id] == nullptr) {
-        LOG_DEBUG(TAG, "Action %u not found in module %u", action_id, module_id);
+        LOG_ERROR(TAG, "Action %u not found in module %u", action_id, module_id);
         ctx.respond(ResponseStatus::UnknownAction);
         return;
     }

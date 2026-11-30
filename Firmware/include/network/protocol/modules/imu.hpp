@@ -50,9 +50,27 @@ namespace IMU
 
     /** <API_REF>
      * @module imu 0x07
-     * @action getOrientation 0x02
-     * @desc Gets the current orientation of the robot as a rotation vector (axis-angle representation).
-     * @result orientation Quatf Rotation quaternion representing the robot's orientation.
+     * @action getDownVector 0x02
+     * @desc Gets the current down vector of the robot.
+     * @result down_vector Vec3f Down vector in body frame.
+      * @impl done
+     */
+    static void GetDownVector(const RequestContext& ctx, const uint8_t* payload)
+    {
+        RPC::ExecuteThreadSafe<Vec3f>([](){
+            ::IMU* imu = Robot::GetInstance().getBody().getIMU();
+            if (!imu) return Vec3f(0, 0, -1);
+            return imu->getDownVector();
+        }, [ctx](Vec3f vec){
+            ctx.respond(ResponseStatus::Ok, (uint8_t*) &vec, sizeof(vec));
+        });
+    }
+
+    /** <API_REF>
+     * @module imu 0x07
+     * @action getOrientation 0x03
+     * @desc Gets the current orientation of the robot as a rotation quaternion.
+     * @result orientation Quatf Rotation quaternion representing the robot's orientation (world frame).
       * @impl done
      */
     static void GetOrientation(const RequestContext& ctx, const uint8_t* payload)
@@ -68,7 +86,7 @@ namespace IMU
 
     /** <API_REF>
      * @module imu 0x07
-     * @action getCalibrationState 0x03
+     * @action getCalibrationState 0x04
      * @desc Gets the current calibration state of the IMU.
      * @result state uint8 Calibration state (0 = not calibrated, 1 = calibrating, 2 = calibrated).
       * @impl nope
@@ -81,7 +99,7 @@ namespace IMU
 
     /** <API_REF>
      * @module imu 0x07
-     * @action getCalibrationData 0x04
+     * @action getCalibrationData 0x05
      * @desc Gets the current calibration data of the IMU.
      * @result data byte[] Calibration data blob (format TBD).
       * @impl nope
@@ -94,7 +112,7 @@ namespace IMU
 
     /** <API_REF>
     * @module imu 0x07
-    * @action setCalibrationData 0x05
+    * @action setCalibrationData 0x06
     * @desc Sets the calibration data of the IMU.
     * @arg data byte[] Calibration data blob (format TBD).
     * @impl nope
@@ -107,7 +125,7 @@ namespace IMU
 
     /** <API_REF>
      * @module imu 0x07
-     * @action deleteCalibrationData 0x06
+     * @action deleteCalibrationData 0x07
      * @desc Deletes the current calibration data of the IMU.
      * @impl nope
      */
@@ -119,7 +137,7 @@ namespace IMU
 
     /** <API_REF>
      * @module imu 0x07
-     * @action startCalibration 0x07
+     * @action startCalibration 0x08
      * @desc Starts the calibration process for the IMU.
      * @impl nope
      */
@@ -131,7 +149,7 @@ namespace IMU
 
     /** <API_REF>
      * @module imu 0x07
-     * @action stopCalibration 0x08
+     * @action stopCalibration 0x09
      * @desc Stops the calibration process for the IMU.
      * @impl nope
      */
@@ -145,13 +163,14 @@ namespace IMU
     static ActionCallback actions[] = {
         GetAcceleration,        // 0x00
         GetAngularVelocity,     // 0x01
-        GetOrientation,         // 0x02
-        GetCalibrationState,    // 0x03
-        GetCalibrationData,     // 0x04
-        SetCalibrationData,     // 0x05
-        DeleteCalibrationData,  // 0x06
-        StartCalibration,       // 0x07
-        StopCalibration,        // 0x08
+        GetDownVector,          // 0x02
+        GetOrientation,         // 0x03
+        GetCalibrationState,    // 0x04
+        GetCalibrationData,     // 0x05
+        SetCalibrationData,     // 0x06
+        DeleteCalibrationData,  // 0x07
+        StartCalibration,       // 0x08
+        StopCalibration,        // 0x09
     };
 
     static void Register(Dispatcher& dispatcher)

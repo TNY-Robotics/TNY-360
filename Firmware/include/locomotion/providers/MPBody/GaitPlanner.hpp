@@ -7,13 +7,33 @@
 class GaitPlanner : public CartesianStateModifier
 {
 public:
-    enum class GaitType {
-        Creep,  // One leg at a time (safe) [note : duty_factor > 0.75f]
-        Walk,   // Two legs at a time (X pattern)
-        Run,    // Two legs at a time (front vs back)
-        // Jump    // Four legs in the air
+    /** <API_REF>
+     * @type GaitPlanner::GaitType
+     * @desc Type of gait to base the movements of.
+     * @value Creep One leg at a time (safe) [note : duty_factor > 0.75f]
+     * @value Walk Two legs at a time (X pattern)
+     * @value Run Two legs at a time (front vs back)
+     */
+    enum class GaitType
+    {
+        /// @brief One leg at a time (safe) [note : duty_factor > 0.75f]
+        Creep,
+        /// @brief Two legs at a time (X pattern)
+        Walk,
+        /// @brief Two legs at a time (front vs back)
+        Run,
     };
 
+    /** <API_REF>
+     * @type GaitPlanner::GaitConfig
+     * @desc Configuration parameters for the gait planner.
+     * @field step_freq_hz float32 Step frequency in Hz.
+     * @field duty_factor float32 Duty factor (portion of the gait cycle spent in stance).
+     * @field step_height_m float32 Step height in meters.
+     * @field stance_depth_m float32 Distance pushed by feet into the ground in meters.
+     * @field leg_spread_m Vec2f Spread of each leg (X and Y in meters) from body center.
+     * @field gait_type GaitPlanner::GaitType Type of gait to base the movements of.
+     */
     struct GaitConfig
     {
         /// @brief Step frequency in Hz
