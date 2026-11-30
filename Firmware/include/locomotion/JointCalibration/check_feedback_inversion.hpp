@@ -4,7 +4,7 @@
 #include "drivers/AnalogDriver.hpp"
 #include "locomotion/JointCalibration.Errors.hpp"
 #include "common/utils.hpp"
-#include "common/log.hpp"
+#include "common/Log.hpp"
 #include <cmath>
 
 struct FeedbackInversionParams
