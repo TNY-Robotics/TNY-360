@@ -3,7 +3,7 @@
 #include "common/I2C.hpp"
 #include "common/Log.hpp"
 #include "common/NVS.hpp"
-#include "settings/settings.hpp"
+#include "settings/Settings.hpp"
 #include "audio/Speaker.hpp"
 #include "audio/SpeakerPDM.hpp"
 #include "audio/SpeakerI2S.hpp"
