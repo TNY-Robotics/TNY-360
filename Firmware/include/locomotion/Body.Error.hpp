@@ -64,8 +64,8 @@ namespace BodyErrors
      * @error 0x04010101 LegInitFailed
      * @desc A leg could not be initialized.
      * @fix This is likely a bug in the firmware or a failing hardware component. Check the below error for more information.
-     * @payload legId int32_t The leg index that failed.
-     * @payload status int32_t The leg initialization status.
+     * @payload legId int32 The leg index that failed.
+     * @payload status int32 The leg initialization status.
      */
     class ErrorEventLegInitFailed : public Error::ErrorEventBuilder
     {
@@ -82,8 +82,8 @@ namespace BodyErrors
      * @error 0x04010201 EarInitFailed
      * @desc An ear joint could not be initialized.
      * @fix This is likely a bug in the firmware or a failing hardware component. Check the below error for more information.
-     * @payload side uint8_t The ear side (0 left, 1 right).
-     * @payload status int32_t The ear initialization status.
+     * @payload side uint8 The ear side (0 left, 1 right).
+     * @payload status int32 The ear initialization status.
      */
     class ErrorEventEarInitFailed : public Error::ErrorEventBuilder
     {
@@ -100,7 +100,7 @@ namespace BodyErrors
      * @error 0x04010301 IMUInitFailed
      * @desc The IMU could not be initialized for the body.
      * @fix This can be a bug in the firmware, a wrong configuration (wrong I2C pins or wrong IMU type), or a failing hardware component. Check the below error for more information.
-     * @payload status int32_t The IMU initialization status.
+     * @payload status int32 The IMU initialization status.
      */
     class ErrorEventIMUInitFailed : public Error::ErrorEventBuilder
     {
@@ -116,7 +116,7 @@ namespace BodyErrors
      * @error 0x04010401 PowerInitFailed
      * @desc The power driver could not be initialized for the body.
      * @fix This is likely a bug in the firmware or a failing hardware component. Check the below error for more information.
-     * @payload status int32_t The power-driver initialization status.
+     * @payload status int32 The power-driver initialization status.
      */
     class ErrorEventPowerInitFailed : public Error::ErrorEventBuilder
     {
@@ -132,7 +132,7 @@ namespace BodyErrors
      * @error 0x04010501 RPCInitFailed
      * @desc RPC layer could not be initialized for the body.
      * @fix This is likely a bug in the firmware. Check the below error for more information.
-     * @payload status int32_t The RPC initialization status.
+     * @payload status int32 The RPC initialization status.
      */
     class ErrorEventRPCInitFailed : public Error::ErrorEventBuilder
     {
@@ -148,7 +148,7 @@ namespace BodyErrors
      * @error 0x04020101 IMUEstimateStateFailed
      * @desc The body IMU state estimation failed.
      * @fix This is probably a bug in the firmware, a wrong configuration (wrong IMU type / I2C pins), or a failing hardware component. Check the below error for more information.
-     * @payload status int32_t The IMU state-estimation status.
+     * @payload status int32 The IMU state-estimation status.
      */
     class ErrorEventIMUEstimateStateFailed : public Error::ErrorEventBuilder
     {
@@ -164,8 +164,8 @@ namespace BodyErrors
      * @error 0x04020201 LegEstimateStateFailed
      * @desc A leg state could not be estimated.
      * @fix This is likely a bug in the firmware, a wrong configuration (MotorDriver / AnalogReader), or a failing hardware component. Check the below error for more information.
-     * @payload legId int32_t The leg index that failed.
-     * @payload status int32_t The leg state-estimation status.
+     * @payload legId int32 The leg index that failed.
+     * @payload status int32 The leg state-estimation status.
      */
     class ErrorEventLegEstimateStateFailed : public Error::ErrorEventBuilder
     {
@@ -182,8 +182,8 @@ namespace BodyErrors
      * @error 0x04020301 LegCommandApplyFailed
      * @desc A command could not be applied to a leg.
      * @fix This is likely a bug in the firmware, a wrong configuration (MotorDriver / AnalogReader), or a failing hardware component. Check the below error for more information.
-     * @payload legId int32_t The leg index that failed.
-     * @payload status int32_t The command-application status.
+     * @payload legId int32 The leg index that failed.
+     * @payload status int32 The command-application status.
      */
     class ErrorEventLegCommandApplyFailed : public Error::ErrorEventBuilder
     {
@@ -200,8 +200,8 @@ namespace BodyErrors
      * @error 0x04020401 EarCommandApplyFailed
      * @desc A command could not be applied to an ear joint.
      * @fix This is likely a bug in the firmware, a wrong configuration (MotorDriver / AnalogReader), or a failing hardware component. Check the below error for more information.
-     * @payload side uint8_t The ear side (0 left, 1 right).
-     * @payload status int32_t The command-application status.
+     * @payload side uint8 The ear side (0 left, 1 right).
+     * @payload status int32 The command-application status.
      */
     class ErrorEventEarCommandApplyFailed : public Error::ErrorEventBuilder
     {
@@ -218,8 +218,8 @@ namespace BodyErrors
      * @error 0x04020501 LegEnableFailed
      * @desc A leg could not be enabled.
      * @fix This is likely a bug in the firmware, a wrong configuration (MotorDriver / AnalogReader), or a failing hardware component. Check the below error for more information.
-     * @payload legId int32_t The leg index that failed.
-     * @payload status int32_t The leg-enable status.
+     * @payload legId int32 The leg index that failed.
+     * @payload status int32 The leg-enable status.
      */
     class ErrorEventLegEnableFailed : public Error::ErrorEventBuilder
     {
@@ -236,8 +236,8 @@ namespace BodyErrors
      * @error 0x04020601 EarEnableFailed
      * @desc An ear joint could not be enabled.
      * @fix This is likely a bug in the firmware, a wrong configuration (MotorDriver / AnalogReader), or a failing hardware component. Check the below error for more information.
-     * @payload side uint8_t The ear side (0 left, 1 right).
-     * @payload status int32_t The enable status.
+     * @payload side uint8 The ear side (0 left, 1 right).
+     * @payload status int32 The enable status.
      */
     class ErrorEventEarEnableFailed : public Error::ErrorEventBuilder
     {
@@ -254,8 +254,8 @@ namespace BodyErrors
      * @error 0x04020701 LegDisableFailed
      * @desc A leg could not be disabled.
      * @fix This is likely a bug in the firmware, a wrong configuration (MotorDriver / AnalogReader), or a failing hardware component. Check the below error for more information.
-     * @payload legId int32_t The leg index that failed.
-     * @payload status int32_t The leg-disable status.
+     * @payload legId int32 The leg index that failed.
+     * @payload status int32 The leg-disable status.
      */
     class ErrorEventLegDisableFailed : public Error::ErrorEventBuilder
     {
@@ -272,8 +272,8 @@ namespace BodyErrors
      * @error 0x04020801 EarDisableFailed
      * @desc An ear joint could not be disabled.
      * @fix This is likely a bug in the firmware, a wrong configuration (MotorDriver / AnalogReader), or a failing hardware component. Check the below error for more information.
-     * @payload side uint8_t The ear side (0 left, 1 right).
-     * @payload status int32_t The disable status.
+     * @payload side uint8 The ear side (0 left, 1 right).
+     * @payload status int32 The disable status.
      */
     class ErrorEventEarDisableFailed : public Error::ErrorEventBuilder
     {
@@ -290,7 +290,7 @@ namespace BodyErrors
      * @error 0x04020901 BodyEnableFailed
      * @desc The body could not be enabled by the control loop.
      * @fix This is likely a bug in the firmware, a wrong configuration (MotorDriver / AnalogReader), or a failing hardware component. Check the below error for more information.
-     * @payload status int32_t The body-enable status.
+     * @payload status int32 The body-enable status.
      */
     class ErrorEventBodyEnableFailed : public Error::ErrorEventBuilder
     {
@@ -306,7 +306,7 @@ namespace BodyErrors
      * @error 0x04020A01 BodyDisableFailed
      * @desc The body could not be disabled by the control loop.
      * @fix This is likely a bug in the firmware, a wrong configuration (MotorDriver / AnalogReader), or a failing hardware component. Check the below error for more information.
-     * @payload status int32_t The body-disable status.
+     * @payload status int32 The body-disable status.
      */
     class ErrorEventBodyDisableFailed : public Error::ErrorEventBuilder
     {
@@ -322,7 +322,7 @@ namespace BodyErrors
      * @error 0x04020B01 CommandApplyFailed
      * @desc A command could not be applied to the body.
      * @fix This is likely a bug in the firmware, a wrong configuration (MotorDriver / AnalogReader), or a failing hardware component. Check the below error for more information.
-     * @payload status int32_t The command-application status.
+     * @payload status int32 The command-application status.
      */
     class ErrorEventCommandApplyFailed : public Error::ErrorEventBuilder
     {
@@ -338,7 +338,7 @@ namespace BodyErrors
      * @error 0x04030101 RPCDeinitFailed
      * @desc RPC could not be deinitialized for the body.
      * @fix This is likely a bug in the firmware. Check the below error for more information.
-     * @payload status int32_t The RPC deinitialization status.
+     * @payload status int32 The RPC deinitialization status.
      */
     class ErrorEventRPCDeinitFailed : public Error::ErrorEventBuilder
     {
@@ -354,7 +354,7 @@ namespace BodyErrors
      * @error 0x04030201 PowerDeinitFailed
      * @desc The power driver could not be deinitialized for the body.
      * @fix This is likely a bug in the firmware. Check the below error for more information.
-     * @payload status int32_t The power-driver deinitialization status.
+     * @payload status int32 The power-driver deinitialization status.
      */
     class ErrorEventPowerDeinitFailed : public Error::ErrorEventBuilder
     {
@@ -370,8 +370,8 @@ namespace BodyErrors
      * @error 0x04030301 LegDeinitFailed
      * @desc A leg could not be deinitialized.
      * @fix This is likely a bug in the firmware. Check the below error for more information.
-     * @payload legId int32_t The leg index that failed.
-     * @payload status int32_t The leg deinitialization status.
+     * @payload legId int32 The leg index that failed.
+     * @payload status int32 The leg deinitialization status.
      */
     class ErrorEventLegDeinitFailed : public Error::ErrorEventBuilder
     {
@@ -388,8 +388,8 @@ namespace BodyErrors
      * @error 0x04030401 EarDeinitFailed
      * @desc An ear joint could not be deinitialized.
      * @fix This is likely a bug in the firmware. Check the below error for more information.
-     * @payload side uint8_t The ear side (0 left, 1 right).
-     * @payload status int32_t The deinitialization status.
+     * @payload side uint8 The ear side (0 left, 1 right).
+     * @payload status int32 The deinitialization status.
      */
     class ErrorEventEarDeinitFailed : public Error::ErrorEventBuilder
     {
@@ -406,7 +406,7 @@ namespace BodyErrors
      * @error 0x04030501 IMUDeinitFailed
      * @desc The IMU could not be deinitialized for the body.
      * @fix This is likely a bug in the firmware. Check the below error for more information.
-     * @payload status int32_t The IMU deinitialization status.
+     * @payload status int32 The IMU deinitialization status.
      */
     class ErrorEventIMUDeinitFailed : public Error::ErrorEventBuilder
     {
@@ -422,7 +422,7 @@ namespace BodyErrors
      * @error 0x04040101 MotionProviderFailed
      * @desc A body motion-provider operation failed.
      * @fix This is likely a bug in the firmware. Check the below error for more information.
-     * @payload status int32_t The motion-provider operation status.
+     * @payload status int32 The motion-provider operation status.
      */
     class ErrorEventMotionProviderFailed : public Error::ErrorEventBuilder
     {
@@ -438,7 +438,7 @@ namespace BodyErrors
      * @error 0x04040201 KinematicsFailed
      * @desc The body inverse kinematics operation failed.
      * @fix This is likely a bug in the firmware, or an impossible position / configuration of the body. Check the below error for more information.
-     * @payload status int32_t The kinematics operation status.
+     * @payload status int32 The kinematics operation status.
      */
     class ErrorEventKinematicsFailed : public Error::ErrorEventBuilder
     {
@@ -454,7 +454,7 @@ namespace BodyErrors
      * @error 0x04040301 GaitPlannerFailed
      * @desc The gait planner operation failed.
      * @fix This is likely a bug in the firmware, or an impossible gait configuration / motion. Check the below error for more information.
-     * @payload status int32_t The gait-planner operation status.
+     * @payload status int32 The gait-planner operation status.
      */
     class ErrorEventGaitPlannerFailed : public Error::ErrorEventBuilder
     {
@@ -470,8 +470,8 @@ namespace BodyErrors
      * @error 0x04050101 LegIKFailed
      * @desc The inverse kinematics operation for a leg failed.
      * @fix This is likely a bug in the firmware, or an impossible leg configuration / position. Check the below error for more information.
-     * @payload legId int32_t The leg index that failed.
-     * @payload status int32_t The leg inverse-kinematics operation status.
+     * @payload legId int32 The leg index that failed.
+     * @payload status int32 The leg inverse-kinematics operation status.
      */
     class ErrorEventLegIKFailed : public Error::ErrorEventBuilder
     {

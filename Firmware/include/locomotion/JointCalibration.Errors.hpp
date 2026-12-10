@@ -98,7 +98,6 @@ public:
  * @payload collected uint16 The number of valid samples collected during estimation.
  * @payload expected uint16 The expected number of samples for a reliable estimate.
  */
-// NOTE : New Error
 class ErrorEventDeadbandSizeEstimationFailed : public Error::ErrorEventBuilder
 {
 public:
