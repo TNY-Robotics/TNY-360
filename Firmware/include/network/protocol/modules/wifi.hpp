@@ -3,6 +3,7 @@
 #include "common/BinaryReader.hpp"
 #include "common/BinaryWriter.hpp"
 #include "common/Log.hpp"
+#include "network/protocol/Protocol.Error.hpp"
 #include "network/WiFiManager.hpp"
 #include "Robot.hpp"
 #include <esp_system.h>
@@ -242,6 +243,7 @@ namespace WiFi
             if (!ctx)
             {
                 LOG_ERROR(WiFiManager::TAG, "ScanAP callback called with null context");
+                Error::RegisterErrorEvent(ProtocolErrors::ErrorEventScanContextMissing());
                 return;
             }
 

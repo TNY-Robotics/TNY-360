@@ -1,5 +1,6 @@
 #include "common/NVS.hpp"
 #include "common/Log.hpp"
+#include "common/Storage.Error.hpp"
 #include "nvs_flash.h"
 
 namespace NVS
@@ -70,18 +71,19 @@ namespace NVS
         if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND)
         {
             LOG_WARNING(TAG, "NVS flash init failed, erasing and retrying...");
-            if (nvs_flash_erase() != ESP_OK) {
+            if (esp_err_t ret2 = nvs_flash_erase(); ret2 != ESP_OK) {
                 LOG_ERROR(TAG, "Failed to erase NVS flash");
-                // ErrorHandle(ErrorStruct::NVSInitFailed);
+                Error::RegisterErrorEvent(StorageErrors::ErrorEventNVSInitEraseFailed(ret2));
                 return Status::Failure;
             }
+            Error::RegisterErrorEvent(StorageErrors::ErrorEventNVSErased());
             ret = nvs_flash_init();
         }
         
         if (ret != ESP_OK)
         {
             LOG_ERROR(TAG, "Failed to initialize NVS flash");
-            // ErrorHandle(ErrorStruct::NVSInitFailed);
+            Error::RegisterErrorEvent(StorageErrors::ErrorEventNVSInitFailed(ret));
             return Status::Failure;
         }
 
@@ -111,9 +113,11 @@ namespace NVS
         {
             if (ret == ESP_ERR_NVS_NOT_FOUND) {
                 LOG_ERROR(TAG, "NVS namespace not found: %s", namespace_name);
+                Error::RegisterErrorEvent(StorageErrors::ErrorEventNVSNamespaceMissing(ret, namespace_name));
                 return Status::NotFound;
             } else {
                 LOG_ERROR(TAG, "Failed to open NVS namespace: %s - Error: 0x%x", namespace_name, ret);
+                Error::RegisterErrorEvent(StorageErrors::ErrorEventNVSNamespaceOpenFailed(ret, namespace_name));
                 return Status::Unknown;
             }
         }

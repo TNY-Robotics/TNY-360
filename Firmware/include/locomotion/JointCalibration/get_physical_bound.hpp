@@ -289,6 +289,7 @@ Status get_physical_bound(PhysicalBoundParams params, MotorDriver::Channel motor
             // If the buffer was too small (couldn't find the base of the slope)
             if (!origin_found) {
                 LOG_WARNING("GET_PHC_BND", "Could not find the base of the slope in history. Using oldest sample.");
+                Error::RegisterErrorEvent(ErrorEventHistoryFallback());
                 // Use the oldest sample in the buffer as a fallback (least accurate but better than nothing)
                 int oldest_idx = (history_idx - samples_collected + params.history_buffer_size) % params.history_buffer_size;
                 out_value.dc_value = history[oldest_idx].dc;

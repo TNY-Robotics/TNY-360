@@ -1,5 +1,6 @@
 #include "audio/MicrophoneI2S.hpp"
 #include "settings/Settings.hpp"
+#include "audio/Microphone.Error.hpp"
 #include "common/Log.hpp"
 #include <freertos/FreeRTOS.h>
 #include <algorithm>
@@ -7,8 +8,6 @@
 
 Status MicrophoneI2S::init()
 {
-    LOG_SCOPE(TAG, "MicrophoneI2S::Init");
-
     sampleRate = Settings::GetConfig().audio.microphone.sampleRate;
     gain = Settings::GetConfig().audio.microphone.gain;
 
@@ -16,6 +15,7 @@ Status MicrophoneI2S::init()
     if (esp_err_t err = i2s_new_channel(&chan_cfg, nullptr, &i2s_handle); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Failed to create I2S channel with error: 0x%0x", err);
+        Error::RegisterErrorEvent(MicrophoneErrors::ErrorEventI2SCreateFailed(err));
         return Status::Failure;
     }
 
@@ -44,6 +44,7 @@ Status MicrophoneI2S::init()
     if (esp_err_t err = i2s_channel_init_std_mode(i2s_handle, &std_cfg); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Failed to initialize I2S standard RX mode with error: 0x%0x", err);
+        Error::RegisterErrorEvent(MicrophoneErrors::ErrorEventModeInitFailed(err));
         i2s_del_channel(i2s_handle);
         i2s_handle = nullptr;
         return Status::Failure;
@@ -52,6 +53,7 @@ Status MicrophoneI2S::init()
     if (esp_err_t err = i2s_channel_enable(i2s_handle); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Failed to enable I2S channel with error: 0x%0x", err);
+        Error::RegisterErrorEvent(MicrophoneErrors::ErrorEventChannelEnableFailed(err));
         i2s_del_channel(i2s_handle);
         i2s_handle = nullptr;
         return Status::Failure;
@@ -62,20 +64,20 @@ Status MicrophoneI2S::init()
 
 Status MicrophoneI2S::deinit()
 {
-    LOG_SCOPE(TAG, "MicrophoneI2S::Deinit");
-
     Status status = Status::Ok;
     if (i2s_handle)
     {
         if (esp_err_t err = i2s_channel_disable(i2s_handle); err != ESP_OK)
         {
             LOG_ERROR(TAG, "Failed to disable I2S channel with error: 0x%0x", err);
+            Error::RegisterErrorEvent(MicrophoneErrors::ErrorEventChannelDisableFailed(err));
             status = Status::Failure;
         }
 
         if (esp_err_t err = i2s_del_channel(i2s_handle); err != ESP_OK)
         {
             LOG_ERROR(TAG, "Failed to delete I2S channel with error: 0x%0x", err);
+            Error::RegisterErrorEvent(MicrophoneErrors::ErrorEventChannelDeleteFailed(err));
             status = Status::Failure;
         }
         i2s_handle = nullptr;
@@ -86,11 +88,10 @@ Status MicrophoneI2S::deinit()
 
 size_t MicrophoneI2S::readSamples(Sample* buffer, size_t sampleCount)
 {
-    LOG_SCOPE(TAG, "MicrophoneI2S::ReadSamples");
-
     if (!i2s_handle)
     {
         LOG_ERROR(TAG, "I2S channel is not initialized");
+        Error::RegisterErrorEvent(MicrophoneErrors::ErrorEventNotInitialized());
         return 0;
     }
 
@@ -103,11 +104,13 @@ size_t MicrophoneI2S::readSamples(Sample* buffer, size_t sampleCount)
     if (err != ESP_OK)
     {
         LOG_ERROR(TAG, "Failed to read from I2S channel with error: 0x%0x", err);
+        Error::RegisterErrorEvent(MicrophoneErrors::ErrorEventReadFailed(err));
         return 0;
     }
     if (bytes_read == 0)
     {
         LOG_WARNING(TAG, "No samples read from I2S channel");
+        Error::RegisterErrorEvent(MicrophoneErrors::ErrorEventEmptyRead());
         return 0;
     }
 

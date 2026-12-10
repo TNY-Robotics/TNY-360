@@ -4,6 +4,7 @@
 #include "common/BinaryReader.hpp"
 #include "common/Log.hpp"
 #include "common/RPC.hpp"
+#include "network/protocol/Protocol.Error.hpp"
 #include "Robot.hpp"
 #include <esp_system.h>
 
@@ -120,7 +121,7 @@ namespace Body
         // check that we are in body control mode, if not, set it
         if (Robot::GetInstance().getControlLoop().getControlMode() != ControlMode::Body)
         {
-            if (Robot::GetInstance().getControlLoop().setControlMode(ControlMode::Body) != Status::Ok)
+            if (Status err = Robot::GetInstance().getControlLoop().setControlMode(ControlMode::Body); err != Status::Ok)
             {
                 LOG_ERROR(TAG, "Failed to set control mode to Body");
                 ctx.respond(ResponseStatus::Failure);

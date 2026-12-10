@@ -1,4 +1,5 @@
 #include "locomotion/providers/MPAnimation.hpp"
+#include "locomotion/Body.Error.hpp"
 #include "common/Lerp.hpp"
 #include "common/Log.hpp"
 #include "common/utils.hpp"
@@ -81,6 +82,7 @@ Status MPAnimation::onTick(float dt)
     if (Status err = Robot::GetInstance().getBody().applyCommand(joint_state, dt); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to apply command with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventMotionProviderFailed(static_cast<int32_t>(err)));
         return err;
     }
     return Status::Ok;

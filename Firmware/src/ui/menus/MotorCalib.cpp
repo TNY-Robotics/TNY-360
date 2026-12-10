@@ -1,6 +1,7 @@
 #include "ui/menus/MotorCalib.hpp"
 #include "locomotion/JointCalibration.hpp"
 #include "locomotion/Joint.hpp"
+#include "locomotion/Joint.Error.hpp"
 #include "common/Log.hpp"
 #include "ui/Icons.hpp"
 #include "ui/Draw.hpp"
@@ -56,7 +57,11 @@ bool MenuMotorCalib::onSelect()
             calibrating = true;
             triggerRender();
         }
-        else LOG_ERROR("MenuMotorCalib", "Joint not found");
+        else
+        {
+            LOG_ERROR("MenuMotorCalib", "Joint not found");
+            Error::RegisterErrorEvent(JointErrors::ErrorEventJointUnavailable(jointId));
+        }
     }
     triggerRender();
     return true;

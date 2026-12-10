@@ -41,6 +41,7 @@ Status ScreenSH::init()
     if (esp_err_t err = esp_lcd_new_panel_io_i2c(I2C::handle_secondary, &io_config, &io_handle); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Couldn't create panel IO");
+        Error::RegisterErrorEvent(ErrorEventPanelIOCreateFailed(err));
         
         return Status::Failure;
     }

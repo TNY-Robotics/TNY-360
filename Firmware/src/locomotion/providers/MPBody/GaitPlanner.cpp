@@ -1,4 +1,5 @@
 #include "locomotion/providers/MPBody/GaitPlanner.hpp"
+#include "locomotion/Body.Error.hpp"
 #include "common/Log.hpp"
 #include "Robot.hpp"
 #include <cmath>
@@ -33,11 +34,7 @@ Status GaitPlanner::update(float dt, BodyCartesianState& state)
 {
     if (cmd_vel_linear.x == 0 && cmd_vel_linear.y == 0 && cmd_vel_angular == 0)
     {
-        if (is_moving) // just stopped, reset legs
-        {
-            is_moving = false;
-            LOG_DEBUG(TAG, "Just stopped. Resetting legs");
-        }
+        if (is_moving) is_moving = false; // just stopped, reset legs
 
         for (int i = 0; i < 4; i++) {
             state.legs[i].target_pos = leg_default_pos[i];
@@ -51,7 +48,6 @@ Status GaitPlanner::update(float dt, BodyCartesianState& state)
     {
         main_gait_phase = 0.5f;
         is_moving = true;
-        LOG_DEBUG(TAG, "Started moving.");
     }
 
     // Advance the main gait phase
@@ -141,7 +137,10 @@ void GaitPlanner::apply_gait_offsets()
             leg_phase_offsets[2] = 0.25f; // BR
             leg_phase_offsets[3] = 0.75f; // FR
             if (gait_config.duty_factor < 0.75f)
+            {
                 LOG_WARNING(TAG, "GaitType::Creep selected but gait_config.duty_factor is < 0.75f");
+                Error::RegisterErrorEvent(BodyErrors::ErrorEventGaitPlannerFailed(0));
+            }
             break;
         case GaitType::Run: // Run, front legs together, back legs together
             leg_phase_offsets[0] = 0.0f; // FL

@@ -1,4 +1,5 @@
 #include "boot/BootManager.hpp"
+#include "System.Error.hpp"
 #include "boot/MenuBootDiagnostic.hpp"
 #include "common/Log.hpp"
 #include "common/LED.hpp"
@@ -20,6 +21,7 @@ namespace BootManager
         if (Status err = Diagnostic::Init(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to initialize Diagnostic module");
+            Error::RegisterErrorEvent(System::ErrorEventDiagnosticInitializationFailed(static_cast<int32_t>(err)));
             return true; // block robot from booting as normal
         }
         return Diagnostic::IsDiagnosticModeEnabled(); // boot in diag mode if flag enabled
@@ -33,12 +35,14 @@ namespace BootManager
         if (Status err = man.init(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to initialize NetworkManager module");
+            Error::RegisterErrorEvent(System::ErrorEventNetworkInitializationFailed(static_cast<int32_t>(err)));
             // TODO : Save error to display on screen if possible later
             return;
         }
         if (Status err = man.start(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to start NetworkManager module");
+            Error::RegisterErrorEvent(System::ErrorEventNetworkStartFailed(static_cast<int32_t>(err)));
             // TODO : Save error to display on screen if possible later
             return;
         }
@@ -47,6 +51,7 @@ namespace BootManager
         if (Status err = LED::Init(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to initialize LED module");
+            Error::RegisterErrorEvent(System::ErrorEventLEDInitializationFailed(static_cast<int32_t>(err)));
             // TODO : Save error to display on screen if possible later
             return;
         }
@@ -55,6 +60,7 @@ namespace BootManager
         if (Status err = ui.init(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to initialize UI module");
+            Error::RegisterErrorEvent(System::ErrorEventUIInitializationFailed(static_cast<int32_t>(err)));
             // TODO : Save error to display on screen if possible later
             return;
         }

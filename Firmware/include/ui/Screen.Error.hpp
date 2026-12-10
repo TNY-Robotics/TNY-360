@@ -17,6 +17,8 @@ enum class CodeID : uint8_t
     PanelResetFailed = 0x03,
     PanelInitFailed = 0x04,
     PanelDisplayOnFailed = 0x05,
+    PanelIOCreateFailed = 0x06,
+    PanelMirrorFailed = 0x07,
 
     // Runtime
     UploadFailed = 0x01,
@@ -98,6 +100,38 @@ class ErrorEventPanelDisplayOnFailed : public Error::ErrorEventBuilder
 public:
     ErrorEventPanelDisplayOnFailed(esp_err_t err) :
         ErrorEventBuilder(Error::ModuleID::Screen, SubmoduleID::Initialization, CodeID::PanelDisplayOnFailed, Error::ErrorSeverity::Trace)
+    {
+        appendPayload(err);
+    }
+};
+
+/** <API_REF>
+ * @error 0x15010601 PanelIOCreateFailed
+ * @desc The creation of the panel I/O interface failed during initialization.
+ * @fix This is probably a firmware bug, or a chip-specific issue. Check below errors for more details.
+ * @payload err uint32 The error returned by the panel I/O creation function.
+ */
+class ErrorEventPanelIOCreateFailed : public Error::ErrorEventBuilder
+{
+public:
+    ErrorEventPanelIOCreateFailed(esp_err_t err) :
+        ErrorEventBuilder(Error::ModuleID::Screen, SubmoduleID::Initialization, CodeID::PanelIOCreateFailed, Error::ErrorSeverity::Trace)
+    {
+        appendPayload(err);
+    }
+};
+
+/** <API_REF>
+ * @error 0x15010701 PanelMirrorFailed
+ * @desc The call to mirror the screen panel failed during initialization.
+ * @fix This is probably a firmware bug, or a chip-specific issue. Check below errors for more details, and report this issue.
+ * @payload err uint32 The error returned by the panel mirror operation.
+ */
+class ErrorEventPanelMirrorFailed : public Error::ErrorEventBuilder
+{
+public:
+    ErrorEventPanelMirrorFailed(esp_err_t err) :
+        ErrorEventBuilder(Error::ModuleID::Screen, SubmoduleID::Initialization, CodeID::PanelMirrorFailed, Error::ErrorSeverity::Trace)
     {
         appendPayload(err);
     }

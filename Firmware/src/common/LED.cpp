@@ -44,12 +44,7 @@ namespace LED
 
     Status Init()
     {
-        LOG_SCOPE(TAG, "LED::Init");
-
-        if (is_initialized) {
-            LOG_WARNING(TAG, "LED module already initialized");
-            return Status::Ok;
-        }
+        if (is_initialized) return Status::Ok;
 
         // setup led control using RMT
         rmt_tx_channel_config_t tx_chan_config = {
@@ -120,12 +115,7 @@ namespace LED
 
     Status Deinit()
     {
-        LOG_SCOPE(TAG, "LED::Deinit");
-
-        if (!is_initialized) {
-            LOG_WARNING(TAG, "LED module not initialized");
-            return Status::Ok;
-        }
+        if (!is_initialized) return Status::Ok;
 
         // Stop the update task
         if (task_handle != nullptr) {
@@ -349,6 +339,7 @@ namespace LED
             if (err != ESP_OK)
             {
                 LOG_ERROR(TAG, "RMT TX transmit failed: %s", esp_err_to_name(err));
+                Error::RegisterErrorEvent(ErrorEventTransmitFailed(err));
             }
             
             current_buffer_idx = (current_buffer_idx + 1) % 2;

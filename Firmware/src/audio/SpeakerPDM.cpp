@@ -18,7 +18,7 @@ Status SpeakerPDM::init()
     if (esp_err_t err = i2s_new_channel(&chan_cfg, &tx_handle, NULL); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Failed to create I2S channel: %s", esp_err_to_name(err));
-        Error::RegisterErrorEvent(ErrorEventCreateI2SFailed(err));
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventI2SChannelCreateFailed(err));
         return Status::Failure;
     }
 
@@ -40,7 +40,7 @@ Status SpeakerPDM::init()
     if (esp_err_t err = i2s_channel_init_pdm_tx_mode(tx_handle, &pdm_tx_cfg); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Failed to init PDM TX mode: %s", esp_err_to_name(err));
-        Error::RegisterErrorEvent(ErrorEventInitPDMFailed(err));
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventModeInitFailed(err));
         return Status::Failure;
     }
 
@@ -48,7 +48,7 @@ Status SpeakerPDM::init()
     if (esp_err_t err = i2s_channel_enable(tx_handle); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Failed to enable I2S channel: %s", esp_err_to_name(err));
-        Error::RegisterErrorEvent(ErrorEventEnableI2SFailed(err));
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventChannelEnableFailed(err));
         return Status::Failure;
     }
 
@@ -63,7 +63,7 @@ Status SpeakerPDM::deinit()
         if (esp_err_t err = i2s_channel_disable(tx_handle); err != ESP_OK)
         {
             LOG_ERROR(TAG, "Failed to disable I2S channel: %s", esp_err_to_name(err));
-            Error::RegisterErrorEvent(ErrorEventDisableI2SFailed(err));
+            Error::RegisterErrorEvent(SpeakerErrors::ErrorEventChannelDisableFailed(err));
             return Status::Failure;
         }
 
@@ -71,7 +71,7 @@ Status SpeakerPDM::deinit()
         if (esp_err_t err = i2s_del_channel(tx_handle); err != ESP_OK)
         {
             LOG_ERROR(TAG, "Failed to delete I2S channel: %s", esp_err_to_name(err));
-            Error::RegisterErrorEvent(ErrorEventDeleteI2SFailed(err));
+            Error::RegisterErrorEvent(SpeakerErrors::ErrorEventChannelDeleteFailed(err));
             return Status::Failure;
         }
         tx_handle = nullptr;
@@ -84,6 +84,7 @@ void SpeakerPDM::writeSamples(const int16_t* samples, size_t sampleCount)
     if (tx_handle == NULL)
     {
         LOG_ERROR(TAG, "I2S channel not initialized");
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventChannelNotInitialized());
         return;
     }
 
@@ -93,5 +94,6 @@ void SpeakerPDM::writeSamples(const int16_t* samples, size_t sampleCount)
     if (err != ESP_OK)
     {
         LOG_ERROR(TAG, "Failed to write samples to I2S channel: %s", esp_err_to_name(err));
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventSampleWriteFailed(err));
     }
 }

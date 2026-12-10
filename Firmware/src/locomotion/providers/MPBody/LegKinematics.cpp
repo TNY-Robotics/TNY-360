@@ -1,4 +1,5 @@
 #include "locomotion/providers/MPBody/LegKinematics.hpp"
+#include "locomotion/Body.Error.hpp"
 #include "common/Log.hpp"
 
 constexpr const char* TAG = "IK";
@@ -11,6 +12,7 @@ Status computeIK(const Vec3f& target, const LegGeometry& geo, LegAngles& out)
     if (dist_zy > (geo.length_thigh + geo.length_calf))
     {
         LOG_WARNING(TAG, "Target unreachable: dist_zy %.2f > max %.2f", dist_zy, geo.length_thigh + geo.length_calf);
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventKinematicsFailed(static_cast<int32_t>(Status::OutOfBounds)));
         return Status::OutOfBounds; // Target is out of reach
     }
 
@@ -24,6 +26,7 @@ Status computeIK(const Vec3f& target, const LegGeometry& geo, LegAngles& out)
     if (dist_leg > (geo.length_thigh + geo.length_calf))
     {
         LOG_WARNING(TAG, "Target unreachable: dist_leg %.2f > max %.2f", dist_leg, geo.length_thigh + geo.length_calf);
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventKinematicsFailed(static_cast<int32_t>(Status::OutOfBounds)));
         return Status::OutOfBounds; // Target is out of reach
     }
 

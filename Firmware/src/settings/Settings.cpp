@@ -6,6 +6,7 @@
 #include "settings/versionDetection.hpp"
 #include "settings/V1.hpp"
 #include "settings/V2.hpp"
+#include "settings/Settings.Error.hpp"
 #include <cstdint>
 #include <fstream>
 
@@ -29,6 +30,7 @@ namespace Settings
         if (Status err = NVS::Open(ROBOT_NVS_NAMESPACE, &nvsHandle); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to open NVS for robot version, Error : %s", StatusToString(err));
+            Error::RegisterErrorEvent(SettingsErrors::ErrorEventNVSOpenFailed(static_cast<int32_t>(err)));
             return err;
         }
 
@@ -51,6 +53,7 @@ namespace Settings
             }
 
             LOG_ERROR(TAG, "Invalid robot version value in NVS: %u", storedVersion);
+            Error::RegisterErrorEvent(SettingsErrors::ErrorEventInvalidVersion(storedVersion));
             return Status::Failure;
         }
 
@@ -58,6 +61,7 @@ namespace Settings
         {
             NVS::Close(nvsHandle);
             LOG_ERROR(TAG, "Failed to read robot version from NVS, Error : %s", StatusToString(readStatus));
+            Error::RegisterErrorEvent(SettingsErrors::ErrorEventVersionReadFailed(static_cast<int32_t>(readStatus)));
             return readStatus;
         }
 
@@ -86,6 +90,7 @@ namespace Settings
         if (Status err = nvsHandle->set(ROBOT_VERSION_KEY, versionToStore); err != Status::Ok)
         {
             LOG_WARNING(TAG, "Couldn't save robot version to NVS, Error : %s; it will be detected again next boot", StatusToString(err));
+            Error::RegisterErrorEvent(SettingsErrors::ErrorEventVersionWriteFailed(static_cast<int32_t>(err)));
         }
         else
         {
@@ -104,6 +109,7 @@ namespace Settings
         if (Status err = __get_robot_version(detectedVersion); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to detect robot version, Error : %s", StatusToString(err));
+            Error::RegisterErrorEvent(SettingsErrors::ErrorEventVersionDetectFailed(static_cast<int32_t>(err)));
             return err;
         }
 
@@ -118,17 +124,20 @@ namespace Settings
         else
         {
             LOG_ERROR(TAG, "Failed to detect robot version, unknown version");
+            Error::RegisterErrorEvent(SettingsErrors::ErrorEventVersionUnknown(static_cast<int32_t>(detectedVersion)));
             return Status::NotFound;
         }
 
         if (Status err = LittleFS::Init(); err != Status::Ok)
         {
+            // Error already logged in LittleFS::Init(), no need to log again here
             return err;
         }
 
         // First load the settings from the settings.json file in userdata (if it exists)
         if (Status err = __load(); err != Status::Ok)
         {
+            // NOTE : Error logged in __load(), no need to log again here
             return err;
         }
 
@@ -137,6 +146,7 @@ namespace Settings
         // FIXME : There's a problem in this workflow here, we should check if the file changed before saving it (+ other things i don't remember, good luck future me)
         if (Status err = __save(); err != Status::Ok)
         {
+            // NOTE : Error logged in __load(), no need to log again here
             return err;
         }
 
@@ -190,6 +200,8 @@ namespace Settings
         std::ifstream inputFile(path);
         if (!inputFile.is_open())
         {
+            LOG_ERROR(TAG, "Failed to open settings file for reading: %s", path);
+            Error::RegisterErrorEvent(SettingsErrors::ErrorEventSettingsFileOpenReadFailed());
             return Status::Failure;
         }
         config.loadFromStream(inputFile);
@@ -229,6 +241,8 @@ namespace Settings
         std::ofstream outputFile(from_path);
         if (!outputFile.is_open())
         {
+            LOG_ERROR(TAG, "Failed to open settings file for writing: %s", from_path);
+            Error::RegisterErrorEvent(SettingsErrors::ErrorEventSettingsFileOpenWriteFailed());
             return Status::Failure;
         }
         RobotConfig currentConfig = GetConfig();

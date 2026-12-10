@@ -1,4 +1,5 @@
 #include "locomotion/providers/MPBody.hpp"
+#include "locomotion/Body.Error.hpp"
 #include "settings/Settings.hpp"
 #include "common/Log.hpp"
 #include "Robot.hpp"
@@ -9,6 +10,7 @@ MPBody::MPBody() : gaitPlanner(), kinematicsEngine()
     if (Status err = input_data.init(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to init input threadsafe with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventMotionProviderFailed(static_cast<int32_t>(err)));
     }
 
     // set default input
@@ -24,6 +26,7 @@ Status MPBody::setInput(const MPBody::Input& input)
     if (Status err = input_data.set(input); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to set input threadsafe with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventMotionProviderFailed(static_cast<int32_t>(err)));
         return err;
     }
     return Status::Ok;
@@ -74,6 +77,7 @@ Status MPBody::onDestroy()
     if (Status err = input_data.deinit(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to deinit input threadsafe with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventMotionProviderFailed(static_cast<int32_t>(err)));
         return err;
     }
     return Status::Ok;
@@ -95,6 +99,7 @@ Status MPBody::onTick(float dt)
     if (Status err = gaitPlanner.update(dt, body_state); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Gait planner update failed with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventGaitPlannerFailed(static_cast<int32_t>(err)));
         return err;
     }
 
@@ -120,6 +125,7 @@ Status MPBody::onTick(float dt)
     {
         LOG_ERROR(TAG, "Kinematics engine failed to compute IK with error: %s", StatusToString(err));
         LOG_ERROR(TAG, "Body state was pos: {%f, %f, %f}, rot: {%f, %f, %f}", body_state.body_pos.x, body_state.body_pos.y, body_state.body_pos.z, body_state.body_rot.x, body_state.body_rot.y, body_state.body_rot.z);
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventKinematicsFailed(static_cast<int32_t>(err)));
         return err;
     }
 
@@ -128,6 +134,7 @@ Status MPBody::onTick(float dt)
     if (Status err = Robot::GetInstance().getBody().applyCommand(joint_state, dt); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to apply command with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventCommandApplyFailed(static_cast<int32_t>(err)));
         return err;
     }
 

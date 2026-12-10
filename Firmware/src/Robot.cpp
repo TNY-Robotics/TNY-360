@@ -1,4 +1,5 @@
 #include "Robot.hpp"
+#include "System.Error.hpp"
 #include "common/Log.hpp"
 #include "common/LED.hpp"
 #include "settings/Settings.hpp"
@@ -18,17 +19,13 @@ Status Robot::init()
 {
     LOG_SCOPE(TAG, "Robot::init");
 
-    // Initialize the settings system
-    if (Status err = Settings::Init(); err != Status::Ok)
-    {
-        LOG_ERROR(TAG, "Couldn't initialize settings system");
-        return err;
-    }
+    // Note : Settings already initialized in BootManager::CheckForSpecialBoot() before
 
     // Initialize the LED module to diplay status
     if (Status err = LED::Init(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Couldn't initialize LED module");
+        Error::RegisterErrorEvent(System::ErrorEventLEDInitializationFailed(static_cast<int32_t>(err)));
         return err;
     }
 
@@ -45,6 +42,7 @@ Status Robot::init()
     if (Status err = network_manager.start(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to start NetworkManager module");
+        Error::RegisterErrorEvent(System::ErrorEventNetworkStartFailed(static_cast<int32_t>(err)));
         // TODO : Display error on screen
         return err;
     }

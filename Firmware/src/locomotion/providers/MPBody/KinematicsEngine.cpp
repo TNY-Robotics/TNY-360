@@ -1,4 +1,5 @@
 #include "locomotion/providers/MPBody/KinematicsEngine.hpp"
+#include "locomotion/Body.Error.hpp"
 #include <cmath>
 #include "common/Log.hpp"
 
@@ -41,6 +42,7 @@ Status KinematicsEngine::computeBodyIK(const BodyCartesianState& cartesian, Body
         if (Status err = computeLegIK(target_hip_frame, joints.leg_joints[i]); err != Status::Ok)
         {
             LOG_ERROR(TAG, "IK Failed for leg %d", i);
+            Error::RegisterErrorEvent(BodyErrors::ErrorEventLegIKFailed(static_cast<int32_t>(err), i));
             return err;
         }
     }
@@ -55,6 +57,7 @@ Status KinematicsEngine::computeLegIK(const Vec3f& target, LegJointState& joints
 
     if (dist_zy > (config.length_thigh + config.length_calf)) {
         LOG_ERROR(TAG, "Feet position is too far (%.2fm)", dist_zy);
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventKinematicsTooFar(static_cast<float_t>(dist_zy)));
         return Status::OutOfBounds; 
     }
 
@@ -64,6 +67,7 @@ Status KinematicsEngine::computeLegIK(const Vec3f& target, LegJointState& joints
     float dist_leg = sqrtf(dist_zy * dist_zy + target.x * target.x);
     if (dist_leg > (config.length_thigh + config.length_calf)) {
         LOG_ERROR(TAG, "Feet position is too far after hip roll compensation (%.2fm)", dist_leg);
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventKinematicsTooFarAfterHipRoll(static_cast<float_t>(dist_leg)));
         return Status::OutOfBounds;
     }
 

@@ -1,4 +1,5 @@
 #include "diagnostic/Diagnostic.hpp"
+#include "diagnostic/Diagnostic.Error.hpp"
 #include "common/LED.hpp"
 #include "common/I2C.hpp"
 #include "common/Log.hpp"
@@ -27,6 +28,7 @@ namespace Diagnostic
         if (Status err = NVS::Open("boot", &nvsHandle); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Error opening NVS 'boot' namespace : %d", err);
+            Error::RegisterErrorEvent(DiagnosticErrors::ErrorEventBootNamespaceOpenFailed(static_cast<int32_t>(err)));
             return Status::Failure;
         }
         if (Status err = nvsHandle->get<bool>("skip_diag", diag_mode_enabled); err != Status::Ok)
@@ -38,6 +40,7 @@ namespace Diagnostic
             else
             {
                 LOG_ERROR(TAG, "Error reading skip diagnostic flag from NVS : %d", err);
+                Error::RegisterErrorEvent(DiagnosticErrors::ErrorEventBootFlagReadFailed(static_cast<int32_t>(err)));
                 NVS::Close(nvsHandle);
                 return Status::Failure;
             }
@@ -64,6 +67,7 @@ namespace Diagnostic
         if (Status err = NVS::Open("boot", &nvsHandle); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Error opening NVS 'boot' namespace : %d", err);
+            Error::RegisterErrorEvent(DiagnosticErrors::ErrorEventBootNamespaceOpenFailed(static_cast<int32_t>(err)));
             return Status::Failure;
         }
         // Don't skip diagnostic on next boot (false)
@@ -71,6 +75,7 @@ namespace Diagnostic
         if (Status err = nvsHandle->set<bool>("skip_diag", skip_diag); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Error writing skip diagnostic flag to NVS : %d", err);
+            Error::RegisterErrorEvent(DiagnosticErrors::ErrorEventBootFlagWriteFailed(static_cast<int32_t>(err)));
             NVS::Close(nvsHandle);
             return Status::Failure;
         }
@@ -91,6 +96,7 @@ namespace Diagnostic
         if (Status err = NVS::Open("boot", &nvsHandle); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Error opening NVS 'boot' namespace : %d", err);
+            Error::RegisterErrorEvent(DiagnosticErrors::ErrorEventBootNamespaceOpenFailed(static_cast<int32_t>(err)));
             return Status::Failure;
         }
         // Skip diagnostic on next boot (true)
@@ -98,6 +104,7 @@ namespace Diagnostic
         if (Status err = nvsHandle->set<bool>("skip_diag", skip_diag); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Error writing skip diagnostic flag to NVS : %d", err);
+            Error::RegisterErrorEvent(DiagnosticErrors::ErrorEventBootFlagWriteFailed(static_cast<int32_t>(err)));
             NVS::Close(nvsHandle);
             return Status::Failure;
         }
@@ -158,6 +165,7 @@ namespace Diagnostic
             if (s == nullptr)
             {
                 LOG_ERROR(TAG, "Speaker creation returned null");
+                Error::RegisterErrorEvent(DiagnosticErrors::ErrorEventSpeakerFactoryUnavailable());
                 return check_end();
             }
 
@@ -179,6 +187,7 @@ namespace Diagnostic
             if (mic == nullptr)
             {
                 LOG_ERROR(TAG, "Microphone creation returned null");
+                Error::RegisterErrorEvent(DiagnosticErrors::ErrorEventMicrophoneFactoryUnavailable());
                 return check_end();
             }
             if (Status err = mic->init(); err != Status::Ok) { delete mic; return check_end(); }
@@ -189,6 +198,7 @@ namespace Diagnostic
 
         uint8_t Camera()
         {
+            // FIXME : This diagnostic step usually fails for unknown reasons (with camera working fine in normal mode). We need to investigate this further.
             check_begin();
             ::CameraDriver cam;
             if (Status err = cam.init(); err != Status::Ok) return check_end();
@@ -210,6 +220,7 @@ namespace Diagnostic
             if (imu == nullptr)
             {
                 LOG_ERROR(TAG, "IMU creation returned null");
+                Error::RegisterErrorEvent(DiagnosticErrors::ErrorEventIMUCreateFailed());
                 return check_end();
             }
             if (Status err = imu->init(); err != Status::Ok)   { delete imu; return check_end(); }

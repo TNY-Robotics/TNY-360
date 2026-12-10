@@ -1,4 +1,5 @@
 #include "locomotion/ControlLoop.hpp"
+#include "locomotion/Body.Error.hpp"
 #include "locomotion/providers/MPBody.hpp"
 #include "locomotion/providers/MPAnimation.hpp"
 #include "locomotion/providers/MPAnimation/Animations.hpp"
@@ -48,6 +49,7 @@ Status ControlLoop::init()
     if (esp_err_t err = gptimer_new_timer(&timer_config, &timer); err != ESP_OK)
     {
         LOG_ERROR(TAG, "gptimer_new_timer failed");
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventTimerCreateFailed(err));
         return Status::Failure;
     }
 
@@ -57,6 +59,7 @@ Status ControlLoop::init()
     if (esp_err_t err = gptimer_register_event_callbacks(timer, &cbs, NULL); err != ESP_OK)
     {
         LOG_ERROR(TAG, "gptimer_register_event_callbacks failed");
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventTimerCallbackRegisterFailed(err));
         return Status::Failure;
     }
 
@@ -70,6 +73,7 @@ Status ControlLoop::init()
     if (esp_err_t err = gptimer_set_alarm_action(timer, &alarm_config); err != ESP_OK)
     {
         LOG_ERROR(TAG, "gptimer_set_alarm_action failed");
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventTimerAlarmConfigureFailed(err));
         return Status::Failure;
     }
 
@@ -77,6 +81,7 @@ Status ControlLoop::init()
     if (esp_err_t err = gptimer_enable(timer); err != ESP_OK)
     {
         LOG_ERROR(TAG, "gptimer_enable failed");
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventTimerEnableFailed(err));
         return Status::Failure;
     }
 
@@ -94,7 +99,6 @@ Status ControlLoop::deinit()
     {
         if (Status err = stop(); err != Status::Ok)
         {
-            LOG_ERROR(TAG, "Failed to stop Control Loop");
             return err;
         }
     }
@@ -103,11 +107,13 @@ Status ControlLoop::deinit()
     if (esp_err_t err = gptimer_disable(timer); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Error disabling Control Loop gptimer ; 0x%0X", err);
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventTimerDisableFailed(err));
         return Status::Failure;
     }
     if (esp_err_t err = gptimer_del_timer(timer); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Error deleting Control Loop gptimer ; 0x%0X", err);
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventTimerDeleteFailed(err));
         return Status::Failure;
     }
 
@@ -142,6 +148,7 @@ Status ControlLoop::start()
     if (esp_err_t err = gptimer_start(timer); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Error starting Control Loop timer : 0x%0X", err);
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventTimerStartFailed(err));
         return Status::Failure;
     }
 
@@ -164,6 +171,7 @@ Status ControlLoop::stop()
     if (esp_err_t err = gptimer_stop(timer); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Error stopping Control Loop timer : 0x%0X", err);
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventTimerStopFailed(err));
         return Status::Failure;
     }
 
@@ -213,6 +221,7 @@ float ControlLoop::enableSmooth()
         Joint* joint = Joint::GetJoint((Joint::Id)i);
         if (!joint) {
             LOG_ERROR(TAG, "Failed to get joint %d", i);
+            Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventJointLookupFailed(i));
             return -1.0f;
         }
         if (!joint->isEnabled()) {
@@ -229,6 +238,7 @@ float ControlLoop::enableSmooth()
     if (Status err = Robot::GetInstance().getBody().enable(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to enable body with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventBodyEnableFailed(static_cast<int32_t>(err)));
         return -1.0f;
     }
 
@@ -238,12 +248,14 @@ float ControlLoop::enableSmooth()
         if (Status err = Robot::GetInstance().getControlLoop().setControlMode(Robot::GetInstance().getControlLoop().getControlMode(), true); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to set control mode back to previous motion provider after animation finished with error: %s", StatusToString(err));
+            Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventProviderRestoreFailed(static_cast<int32_t>(err)));
         }
     }));
 
     if (err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to set motion provider to standup animation with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventProviderSetFailed(static_cast<int32_t>(err)));
         return -1.0f;
     }
 
@@ -265,6 +277,7 @@ float ControlLoop::disableSmooth()
         Joint* joint = Joint::GetJoint((Joint::Id)i);
         if (!joint) {
             LOG_ERROR(TAG, "Failed to get joint %d", i);
+            Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventJointLookupFailed(i));
             return -1.0f;
         }
         if (joint->isEnabled()) {
@@ -284,16 +297,19 @@ float ControlLoop::disableSmooth()
         if (Status err = Robot::GetInstance().getControlLoop().askMotionProvider(nullptr); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to set motion provider to null after animation finished with error: %s", StatusToString(err));
+            Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventProviderSetFailed(static_cast<int32_t>(err)));
         }
         if (Status err = Robot::GetInstance().getBody().disable(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to disable body after animation finished with error: %s", StatusToString(err));
+            Error::RegisterErrorEvent(BodyErrors::ErrorEventBodyDisableFailed(static_cast<int32_t>(err)));
         }
     }));
 
     if (err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to set motion provider to sitdown animation with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventProviderSetFailed(static_cast<int32_t>(err)));
         return -1.0f;
     }
 
@@ -385,6 +401,7 @@ Status ControlLoop::create_internal_task()
     if (err != pdPASS)
     {
         LOG_ERROR(TAG, "Failed to create timer task");
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventTaskCreateFailed(err));
         // ErrorHandle(ErrorStruct::ControlLoopInitFailed);
         return Status::Failure;
     }
@@ -399,12 +416,14 @@ Status ControlLoop::control_task()
     if (Status err = AnalogDriver::ReadAllChannels(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Error reading all ADC channels");
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventADCChannelsReadFailed(static_cast<int32_t>(err)));
     }
 
     // Estimate body state from new IMU and Analog data (calls Legs, Joint, IMU estimateState functions)
     if (Status err = Robot::GetInstance().getBody().estimateState(CONTROL_LOOP_DT_S); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Error estimating body state");
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventBodyStateFailed(static_cast<int32_t>(err)));
     }
     
     /*** MOTION PROVIDER EXECUTION ***/
@@ -415,6 +434,7 @@ Status ControlLoop::control_task()
         if (Status err = motion_provider->tick(CONTROL_LOOP_DT_S); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Error [%s] executing motion provider, destroying it", StatusToString(err));
+            Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventProviderTickFailed(static_cast<int32_t>(err)));
             motion_provider->destroy();
             delete motion_provider;
             motion_provider = nullptr;
@@ -438,7 +458,7 @@ Status ControlLoop::control_task()
     if (Status err = MotorDriver::SendData(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Error sending MotorDriver data with error: %s", StatusToString(err));
-        // TODO : Register Error event
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventMotorWriteFailed(static_cast<int32_t>(err)));
         return err;
     }
 
@@ -448,7 +468,7 @@ Status ControlLoop::control_task()
     if (Status err = set_pending_motion_provider(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Error setting pending motion provider with error: %s", StatusToString(err));
-        // TODO : Register Error event
+        Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventPendingProviderFailed(static_cast<int32_t>(err)));
         return err;
     }
     

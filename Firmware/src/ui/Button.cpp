@@ -1,6 +1,7 @@
 #include "ui/Button.hpp"
 #include "common/Log.hpp"
 #include "settings/Settings.hpp"
+#include "ui/Button.Error.hpp"
 #include <freertos/FreeRTOS.h>
 #include <driver/gpio.h>
 
@@ -77,16 +78,18 @@ namespace Button
         io_conf.pull_down_en = GPIO_PULLDOWN_DISABLE; // should have external pull-down
         io_conf.pull_up_en = GPIO_PULLUP_DISABLE;
         
-        if (gpio_config(&io_conf) != ESP_OK)
+        if (esp_err_t err = gpio_config(&io_conf); err != ESP_OK)
         {
             LOG_ERROR(TAG, "Buttons: Failed to configure GPIO pins");
+            Error::RegisterErrorEvent(ButtonErrors::ErrorEventGPIOConfigureFailed(err));
             // ErrorHandle(ErrorStruct::ButtonsInitFailed);
             return Status::Unknown;
         }
 
-        if (xTaskCreatePinnedToCore(update_task, "Buttons::update_task", 8192, nullptr, tskIDLE_PRIORITY + 1, nullptr, CORE_BRAIN) != pdPASS)
+        if (BaseType_t err = xTaskCreatePinnedToCore(update_task, "Buttons::update_task", 8192, nullptr, tskIDLE_PRIORITY + 1, nullptr, CORE_BRAIN); err != pdPASS)
         {
             LOG_ERROR(TAG, "Buttons: Failed to create Buttons update task");
+            Error::RegisterErrorEvent(ButtonErrors::ErrorEventTaskCreateFailed(err));
             // ErrorHandle(ErrorStruct::ButtonsInitFailed);
             return Status::Unknown;
         }

@@ -28,6 +28,14 @@ namespace Error
         LED = 0x14,
         Screen = 0x15,
         Diagnostic = 0x16,
+        Storage = 0x17,
+        Network = 0x18,
+        ControlLoop = 0x19,
+        Button = 0x1A,
+        Settings = 0x1B,
+        Update = 0x1C,
+        RPC = 0x1D,
+        Audio = 0x1E,
     };
 
     /** <API_REF>
@@ -106,6 +114,15 @@ namespace Error
         ErrorEventBuilder& appendPayload(const T& data)
         {
             size_t size = sizeof(T);
+            if (errorEvent.payloadSize + size <= sizeof(errorEvent.payload)) {
+                memcpy(&errorEvent.payload[errorEvent.payloadSize], &data, size);
+                errorEvent.payloadSize += size;
+            }
+            return *this;
+        }
+
+        ErrorEventBuilder& appendPayload(void* data, size_t size)
+        {
             if (errorEvent.payloadSize + size <= sizeof(errorEvent.payload)) {
                 memcpy(&errorEvent.payload[errorEvent.payloadSize], &data, size);
                 errorEvent.payloadSize += size;

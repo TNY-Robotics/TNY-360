@@ -9,6 +9,7 @@
 #include "ui/Icons.hpp"
 #include "ui/Screen.hpp"
 #include "network/UpdateManager.hpp"
+#include "network/Update.Error.hpp"
 #include "Robot.hpp"
 #include <freertos/FreeRTOS.h>
 #include <esp_ota_ops.h>
@@ -62,6 +63,7 @@ namespace BootManager
         if (Status err = update_manager.continueUpdate(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to continue update process");
+            Error::RegisterErrorEvent(UpdateErrors::ErrorEventFirmwareVerifyFailed(static_cast<int32_t>(err)));
             return;
         }
 

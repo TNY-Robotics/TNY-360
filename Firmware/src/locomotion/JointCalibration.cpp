@@ -1,4 +1,5 @@
 #include "locomotion/JointCalibration.hpp"
+#include "locomotion/JointCalibration.Errors.hpp"
 #include "locomotion/JointCalibration/get_feedback_noise.hpp"
 #include "locomotion/JointCalibration/check_feedback_inversion.hpp"
 #include "locomotion/JointCalibration/get_feedback_latency.hpp"
@@ -64,6 +65,7 @@ namespace JointCalibration
             if (Status err = nvshandle_ptr->set(key, calibration_data); err != Status::Ok)
             {
                 LOG_ERROR(TAG, "Failed to save calibration data to NVS with error [%s]", StatusToString(err));
+                Error::RegisterErrorEvent(ErrorEventCalibrationNVSWriteFailed(static_cast<int32_t>(err)));
                 return err;
             }
 
@@ -79,10 +81,12 @@ namespace JointCalibration
             if (Status err = nvshandle_ptr->get(key, calibration_data); err != Status::Ok)
             {
                 LOG_WARNING(TAG, "Failed to load calibration data from NVS with error [%s]. Using default values.", StatusToString(err));
+                Error::RegisterErrorEvent(ErrorEventDefaultCalibrationUsed(static_cast<float>(err)));
                 Joint* joint_ptr = Joint::GetJoint(joint);
                 if (!joint_ptr)
                 {
                     LOG_ERROR(TAG, "Failed to get joint pointer for joint [%d]. Cannot load default calibration data.", (int)joint);
+                    Error::RegisterErrorEvent(ErrorEventJointUnavailable(static_cast<int32_t>(joint)));
                     return Status::NotFound;
                 }
                 calibration_data = create_default_calibration(joint_ptr->getConfig());
@@ -103,6 +107,7 @@ namespace JointCalibration
             if (Status err = nvshandle_ptr->erase(key); err != Status::Ok)
             {
                 LOG_ERROR(TAG, "Failed to delete calibration data from NVS with error [%s]", StatusToString(err));
+                Error::RegisterErrorEvent(ErrorEventCalibrationNVSDeleteFailed(static_cast<int32_t>(err)));
                 return err;
             }
 
@@ -214,6 +219,7 @@ namespace JointCalibration
                     if  (noise_v > 0.01f) // If noise > 10mV, hardcode deadband because we won't be able to detect it properly
                     {
                         LOG_WARNING(TAG, "Feedback noise is quite high (%.3f V > 10mV). Hardcoding deadband size of around 1 degree", noise_v);
+                        // Error::RegisterErrorEvent(ErrorEventHighFeedbackNoise(noise_v));
                         db_size = 0.01; // around 1 degree, which is a common value for servomotors.
                     }
                     else
@@ -283,6 +289,7 @@ namespace JointCalibration
             {
                 // TODO : Implement max speed estimation (by moving between the two bounds and measuring the time)
                 LOG_WARNING(TAG, "Maximum speed estimation not implemented yet, defaulting to 6.0 rad/s");
+                // Error::RegisterErrorEvent(ErrorEventSpeedEstimationFallback(6.0f));
             }
             current_calibration_state.progress = 0.9f;
 
@@ -325,11 +332,13 @@ namespace JointCalibration
             if (Status err = NVS::Init(); err != Status::Ok)
             {
                 LOG_ERROR(TAG, "Failed to initialize NVS. Error [%s]", StatusToString(err));
+                Error::RegisterErrorEvent(ErrorEventCalibrationNVSInitFailed(static_cast<int32_t>(err)));
                 return err;
             }
             if (Status err = NVS::Open("MtrCalib", &internal::nvshandle_ptr); err != Status::Ok)
             {
                 LOG_ERROR(TAG, "Failed to open NVS namespace. Error [%s]", StatusToString(err));
+                Error::RegisterErrorEvent(ErrorEventCalibrationNVSOpenFailed(static_cast<int32_t>(err)));
                 return err;
             }
 
@@ -350,6 +359,7 @@ namespace JointCalibration
         if (Status err = internal::load_calibration_data(joint); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to load calibration data for joint [%d]. Error [%s]", (int)joint, StatusToString(err));
+            Error::RegisterErrorEvent(ErrorEventCalibrationNVSReadFailed(static_cast<int32_t>(err)));
             return err;
         }
 
@@ -379,12 +389,14 @@ namespace JointCalibration
         if (!joint_ptr)
         {
             LOG_ERROR(TAG, "Failed to get joint pointer for joint [%d]. Cannot start calibration.", (int)joint_id);
+            Error::RegisterErrorEvent(ErrorEventJointUnavailable(static_cast<int32_t>(joint_id)));
             return Status::NotFound;
         }
 
         if (!joint_ptr->getConfig().has_mechanical_stops)
         {
             LOG_ERROR(TAG, "Joint [%d] does not have mechanical stops. Calibration isn't available.", (int)joint_id);
+            Error::RegisterErrorEvent(ErrorEventMechanicalStopsMissing(static_cast<int32_t>(joint_id)));
             return Status::Failure;
         }
 
@@ -408,6 +420,7 @@ namespace JointCalibration
             if (!joint_ptr)
             {
                 LOG_ERROR(TAG, "Failed to get joint pointer for joint [%d]. Cannot start calibration.", (int)joint_id);
+                Error::RegisterErrorEvent(ErrorEventJointUnavailable(static_cast<int32_t>(joint_id)));
                 goto task_cleanup;
             }
 
@@ -418,6 +431,7 @@ namespace JointCalibration
                 if (Status err = ctrl.stop(); err != Status::Ok)
                 {
                     LOG_ERROR(TAG, "Failed to stop control loop for motor calibration. Error [%s]", StatusToString(err));
+                    Error::RegisterErrorEvent(ErrorEventControlLoopStopFailed(static_cast<int32_t>(err)));
                     goto task_cleanup;
                 }
             }
@@ -440,6 +454,7 @@ namespace JointCalibration
                 if (err != Status::Ok)
                 {
                     LOG_ERROR(TAG, "Joint calibration failed with error [%s]", StatusToString(err));
+                    Error::RegisterErrorEvent(ErrorEventCalibrationSequenceFailed(static_cast<int32_t>(err)));
                     // Error state and error_id have already been set in the calibration sequence function
                     goto task_cleanup;
                 }
@@ -452,6 +467,7 @@ namespace JointCalibration
                     if (Status err = internal::save_calibration_data(joint_id); err != Status::Ok)
                     {
                         LOG_ERROR(TAG, "Failed to save calibration data to NVS. Error [%s]", StatusToString(err));
+                        Error::RegisterErrorEvent(ErrorEventCalibrationNVSWriteFailed(static_cast<int32_t>(err)));
                         internal::calibration_state_registry[(int)joint_id].flag = CalibrationStateFlag::ERROR;
                         // TODO : Register error event
                         //        + current_calibration_state.error_id
@@ -472,6 +488,7 @@ namespace JointCalibration
                 if (Status err = Robot::GetInstance().getControlLoop().start(); err != Status::Ok)
                 {
                     LOG_ERROR(TAG, "Failed to start control loop after motor calibration. Error [%s]", StatusToString(err));
+                    Error::RegisterErrorEvent(ErrorEventControlLoopStartFailed(static_cast<int32_t>(err)));
                     goto task_cleanup;
                 }
             }
@@ -486,6 +503,7 @@ task_cleanup:
         if (ret != pdPASS)
         {
             LOG_ERROR(TAG, "Failed to create calibration task");
+            Error::RegisterErrorEvent(ErrorEventCalibrationTaskCreateFailed(ret));
             internal::calibration_task_handle = nullptr;
             internal::current_calibrating_joint_id = Joint::Id::Count;
             return Status::NoMemory;
@@ -501,6 +519,7 @@ task_cleanup:
         if (!internal::calibration_task_handle)
         {
             LOG_WARNING(TAG, "StopJointCalibration called but no calibration is currently running");
+            Error::RegisterErrorEvent(ErrorEventCalibrationNotRunning());
             return Status::Ok;
         }
 
@@ -543,6 +562,7 @@ task_cleanup:
             if (Status err = internal::save_calibration_data(joint); err != Status::Ok)
             {
                 LOG_ERROR(TAG, "Failed to save calibration data to NVS with error [%s]", StatusToString(err));
+                Error::RegisterErrorEvent(ErrorEventCalibrationNVSWriteFailed(static_cast<int32_t>(err)));
                 return err;
             }
         }
@@ -558,6 +578,7 @@ task_cleanup:
         if (!joint_ptr)
         {
             LOG_ERROR(TAG, "Failed to get joint pointer for joint [%d]. Cannot delete calibration data.", (int)joint);
+            Error::RegisterErrorEvent(ErrorEventJointUnavailable(static_cast<int32_t>(joint)));
             return Status::NotFound;
         }
 
@@ -571,6 +592,7 @@ task_cleanup:
             if (Status err = internal::delete_calibration_data(joint); err != Status::Ok)
             {
                 LOG_ERROR(TAG, "Failed to delete calibration data from NVS with error [%s]", StatusToString(err));
+                Error::RegisterErrorEvent(ErrorEventCalibrationNVSDeleteFailed(static_cast<int32_t>(err)));
                 return err;
             }
         }

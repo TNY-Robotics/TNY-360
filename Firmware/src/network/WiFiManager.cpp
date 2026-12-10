@@ -1,6 +1,7 @@
 #include "network/WiFiManager.hpp"
 #include "common/Log.hpp"
 #include "common/NVS.hpp"
+#include "network/WiFi.Error.hpp"
 #include "settings/Settings.hpp"
 #include "Robot.hpp"
 
@@ -78,6 +79,7 @@ void WiFiManager::__wifi_event_handler(esp_event_base_t event_base, int32_t even
         if (!scan_callback)
         {
             LOG_WARNING(TAG, "WiFi scan done event received but no callback is set");
+            Error::RegisterErrorEvent(WiFiErrors::ErrorEventScanCallbackMissing());
             return;
         }
 
@@ -85,6 +87,7 @@ void WiFiManager::__wifi_event_handler(esp_event_base_t event_base, int32_t even
         if (scan_done_event->status != 0)
         {
             LOG_ERROR(TAG, "WiFi scan failed with status %d", scan_done_event->status);
+            Error::RegisterErrorEvent(WiFiErrors::ErrorEventScanFailed(scan_done_event->status));
             scan_callback(nullptr, 0, scan_callback_user_data);
             scan_callback = nullptr;
             scan_callback_user_data = nullptr;
@@ -94,9 +97,10 @@ void WiFiManager::__wifi_event_handler(esp_event_base_t event_base, int32_t even
         uint16_t ap_count = scan_done_event->number;
         wifi_ap_record_t* ap_records = new wifi_ap_record_t[ap_count];
 
-        if (esp_wifi_scan_get_ap_records(&ap_count, ap_records) != ESP_OK)
+        if (esp_err_t err = esp_wifi_scan_get_ap_records(&ap_count, ap_records); err != ESP_OK)
         {
             LOG_ERROR(TAG, "Failed to get scanned AP records");
+            Error::RegisterErrorEvent(WiFiErrors::ErrorEventScanRecordsReadFailed(err));
             delete[] ap_records;
             scan_callback(nullptr, 0, scan_callback_user_data);
             scan_callback = nullptr;
@@ -140,23 +144,24 @@ Status WiFiManager::init()
     if (Status err = NVS::Open("wifi", &nvs_handle_ptr); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to open NVS namespace for WiFi: %d", static_cast<int>(err));
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventNVSOpenFailed(static_cast<int32_t>(err)));
         state = State::Error;
         // ErrorHandle(ErrorStruct::WiFiInitFailed);
         return err;
     }
 
-    if (esp_netif_init() != ESP_OK)
+    if (esp_err_t ret = esp_netif_init(); ret != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_netif_init failed");
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventNetifInitFailed(ret));
         state = State::Error;
-        // ErrorHandle(ErrorStruct::WiFiInitFailed);
         return Status::Failure;
     }
-    if (esp_event_loop_create_default() != ESP_OK)
+    if (esp_err_t ret = esp_event_loop_create_default(); ret != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_event_loop_create_default failed");
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventEventLoopInitFailed(ret));
         state = State::Error;
-        // ErrorHandle(ErrorStruct::WiFiInitFailed);
         return Status::Failure;
     }
 
@@ -165,27 +170,27 @@ Status WiFiManager::init()
     ap_netif = esp_netif_create_default_wifi_ap();
 
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-    if (esp_wifi_init(&cfg) != ESP_OK)
+    if (esp_err_t ret = esp_wifi_init(&cfg); ret != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_init failed");
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventWiFiInitFailed(ret));
         state = State::Error;
-        // ErrorHandle(ErrorStruct::WiFiInitFailed);
         return Status::Failure;
     }
 
     // Register event handlers
-    if (esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, this) != ESP_OK)
+    if (esp_err_t ret = esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, this); ret != ESP_OK)
     {
         LOG_ERROR(TAG, "Failed to register WiFi event handler");
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventWiFiHandlerRegisterFailed(ret));
         state = State::Error;
-        // ErrorHandle(ErrorStruct::WiFiInitFailed);
         return Status::Failure;
     }
-    if (esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_event_handler, this) != ESP_OK)
+    if (esp_err_t ret = esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_event_handler, this); ret != ESP_OK)
     {
         LOG_ERROR(TAG, "Failed to register IP event handler");
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventIPHandlerRegisterFailed(ret));
         state = State::Error;
-        // ErrorHandle(ErrorStruct::WiFiInitFailed);
         return Status::Failure;
     }
 
@@ -238,6 +243,7 @@ Status WiFiManager::connectToAP(const char* _ssid, const char* _password, bool s
             if (fallback_to_ap)
             {
                 LOG_WARNING(TAG, "No stored Wi-Fi credentials found, falling back to AP mode");
+                Error::RegisterErrorEvent(WiFiErrors::ErrorEventCredentialsMissingFallback());
                 return startAP();
             }
             else return Status::InvalidArgs;
@@ -253,6 +259,7 @@ Status WiFiManager::disconnectFromAP()
     if (state != Connected)
     {
         LOG_ERROR(TAG, "disconnectFromAP called in invalid state: %d", static_cast<int>(state));
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventDisconnectInvalidState(static_cast<int32_t>(state)));
         return Status::InvalidState;
     }
 
@@ -312,6 +319,7 @@ Status WiFiManager::startAP(const char* _ssid, const char* _password)
     if (!_ssid || strlen(_ssid) == 0 || !_password)
     {
         LOG_ERROR(TAG, "startAP called with invalid parameters: ssid='%s', password='%s'", _ssid ? _ssid : "null", _password ? _password : "null");
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventStartAPInvalidArguments());
         return Status::InvalidArgs;
     }
 
@@ -323,6 +331,7 @@ Status WiFiManager::stopAP()
     if (state != Started)
     {
         LOG_ERROR(TAG, "stopAP called in invalid state: %d", static_cast<int>(state));
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventStopAPInvalidState(static_cast<int32_t>(state)));
         return Status::InvalidState;
     }
 
@@ -342,6 +351,7 @@ Status WiFiManager::scanAP(OnAPScanResultCallback callback, void* user_data)
     if (scan_callback != nullptr)
     {
         LOG_WARNING(TAG, "scanAP called while a scan is already in progress");
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventScanAlreadyRunning());
         return Status::InvalidState;
     }
     scan_callback = callback;
@@ -369,6 +379,7 @@ Status WiFiManager::scanAP(OnAPScanResultCallback callback, void* user_data)
     if (esp_err_t err = esp_wifi_set_mode(WIFI_MODE_STA); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_set_mode failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventScanSetModeFailed(err));
         return Status::Failure;
     }
 
@@ -379,6 +390,7 @@ Status WiFiManager::scanAP(OnAPScanResultCallback callback, void* user_data)
     if (esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &wifi_config); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_set_config failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventScanSetConfigFailed(err));
         return Status::Failure;
     }
 
@@ -386,6 +398,7 @@ Status WiFiManager::scanAP(OnAPScanResultCallback callback, void* user_data)
     if (esp_err_t err = esp_wifi_set_ps(WIFI_PS_NONE); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_set_ps failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventScanPowerSaveDisableFailed(err));
         return Status::Failure;
     }
     
@@ -393,6 +406,7 @@ Status WiFiManager::scanAP(OnAPScanResultCallback callback, void* user_data)
     if (esp_err_t err = esp_wifi_start(); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_start failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventScanWiFiStartFailed(err));
         return Status::Failure;
     }
 
@@ -400,6 +414,7 @@ Status WiFiManager::scanAP(OnAPScanResultCallback callback, void* user_data)
     if (esp_err_t err = esp_wifi_scan_start(nullptr, false); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_scan_start failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventScanStartFailed(err));
         scan_callback = nullptr;
         scan_callback_user_data = nullptr;
         return Status::Failure;
@@ -430,6 +445,7 @@ Status WiFiManager::__connect_to_ap(const char* _ssid, const char* _password, bo
     if (esp_err_t err = esp_wifi_set_mode(WIFI_MODE_STA); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_set_mode failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventConnectSetModeFailed(err));
         return Status::Failure;
     }
 
@@ -437,6 +453,7 @@ Status WiFiManager::__connect_to_ap(const char* _ssid, const char* _password, bo
     if (esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &wifi_config); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_set_config failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventConnectSetConfigFailed(err));
         return Status::Failure;
     }
 
@@ -444,6 +461,7 @@ Status WiFiManager::__connect_to_ap(const char* _ssid, const char* _password, bo
     if (esp_err_t err = esp_wifi_set_ps(WIFI_PS_NONE); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_set_ps failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventConnectPowerSaveDisableFailed(err));
         return Status::Failure;
     }
 
@@ -461,6 +479,7 @@ Status WiFiManager::__connect_to_ap(const char* _ssid, const char* _password, bo
     if (esp_err_t err = esp_wifi_start(); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_start failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventConnectWiFiStartFailed(err));
         return Status::Failure;
     }
     return Status::Ok;
@@ -473,13 +492,15 @@ Status WiFiManager::__disconnect_from_ap()
     if (esp_err_t err = esp_wifi_disconnect(); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_disconnect failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventDisconnectFailed(err));
         state = Error;
         return Status::Failure;
     }
     
-    if (esp_wifi_stop() != ESP_OK)
+    if (esp_err_t err = esp_wifi_stop(); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_stop failed");
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventDisconnectWiFiStopFailed(err));
         state = Error;
         return Status::Failure;
     }
@@ -506,6 +527,7 @@ Status WiFiManager::__start_ap(const char* _ssid, const char* _password)
     if (esp_err_t err = esp_wifi_set_mode(WIFI_MODE_AP); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_set_mode failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventStartAPSetModeFailed(err));
         return Status::Failure;
     }
     
@@ -513,6 +535,7 @@ Status WiFiManager::__start_ap(const char* _ssid, const char* _password)
     if (esp_err_t err = esp_wifi_set_config(WIFI_IF_AP, &wifi_config); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_set_config failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventStartAPSetConfigFailed(err));
         return Status::Failure;
     }
     
@@ -520,6 +543,7 @@ Status WiFiManager::__start_ap(const char* _ssid, const char* _password)
     if (esp_err_t err = esp_wifi_set_ps(WIFI_PS_NONE); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_set_ps failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventStartAPPowerSaveDisableFailed(err));
         return Status::Failure;
     }
 
@@ -535,6 +559,7 @@ Status WiFiManager::__start_ap(const char* _ssid, const char* _password)
     if (esp_err_t err = esp_wifi_start(); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_start failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventStartAPWiFiStartFailed(err));
         return Status::Failure;
     }
     return Status::Ok;
@@ -548,6 +573,7 @@ Status WiFiManager::__stop_ap()
     if (esp_err_t err = esp_wifi_stop(); err != ESP_OK)
     {
         LOG_ERROR(TAG, "esp_wifi_stop failed with code 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventStopAPWiFiStopFailed(err));
         state = Error;
         return Status::Failure;
     }
@@ -576,6 +602,7 @@ Status WiFiManager::__load_stored_credentials()
     if (!nvs_handle_ptr)
     {
         LOG_ERROR(TAG, "NVS handle is null. WiFiManager not initialized?");
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventLoadCredentialsNVSHandleMissing());
         return Status::InvalidState;
     }
 
@@ -587,6 +614,7 @@ Status WiFiManager::__load_stored_credentials()
             return Status::Ok;
         }
         LOG_ERROR(TAG, "Failed to read SSID from NVS: %d", static_cast<int>(err));
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventSSIDReadFailed(static_cast<int32_t>(err)));
         return err;
     }
 
@@ -599,6 +627,7 @@ Status WiFiManager::__load_stored_credentials()
         else
         {
             LOG_ERROR(TAG, "Failed to read password from NVS: %d", static_cast<int>(err));
+            Error::RegisterErrorEvent(WiFiErrors::ErrorEventPasswordReadFailed(static_cast<int32_t>(err)));
             return err;
         }
     }
@@ -612,12 +641,14 @@ Status WiFiManager::__save_credentials()
     if (!nvs_handle_ptr)
     {
         LOG_ERROR(TAG, "NVS handle is null. WiFiManager not initialized?");
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventSaveCredentialsNVSHandleMissing());
         return Status::InvalidState;
     }
     
     if (Status err = nvs_handle_ptr->set("ssid", temp_credentials.ssid); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to write SSID to NVS: %d", static_cast<int>(err));
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventSSIDWriteFailed(static_cast<int32_t>(err)));
         return err;
     }
     stored_credentials.has_credentials = true;
@@ -626,6 +657,7 @@ Status WiFiManager::__save_credentials()
     if (Status err = nvs_handle_ptr->set("password", temp_credentials.password); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to write password to NVS: %d", static_cast<int>(err));
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventPasswordWriteFailed(static_cast<int32_t>(err)));
         return err;
     }
     strcpy(stored_credentials.password, temp_credentials.password);
@@ -637,21 +669,34 @@ Status WiFiManager::__erase_stored_credentials()
     if (!nvs_handle_ptr)
     {
         LOG_ERROR(TAG, "NVS handle is null. WiFiManager not initialized?");
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventEraseCredentialsNVSHandleMissing());
         return Status::InvalidState;
     }
 
     if (Status err = nvs_handle_ptr->erase("ssid"); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to erase SSID from NVS: %d", static_cast<int>(err));
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventSSIDEraseFailed(static_cast<int32_t>(err)));
         return err;
     }
     if (Status err = nvs_handle_ptr->erase("password"); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to erase password from NVS: %d", static_cast<int>(err));
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventPasswordEraseFailed(static_cast<int32_t>(err)));
         return err;
     }
     stored_credentials.has_credentials = false;
     return Status::Ok;
+}
+
+void WiFiManager::__store_str_mac(const uint8_t* mac, char* out_str, size_t out_str_size)
+{
+    if (!mac || !out_str || out_str_size < 18)
+    {
+        LOG_ERROR(TAG, "Invalid arguments to __store_str_mac");
+        return;
+    }
+    snprintf(out_str, out_str_size, "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }
 
 /// WIFI EVENT CALLBACKS ///
@@ -665,11 +710,20 @@ void WiFiManager::on_ap_connected()
 {
     state = Connected;
 
+    uint8_t addr[6];
+    if (esp_err_t err = esp_wifi_get_mac(WIFI_IF_STA, addr); err != ESP_OK)
+    {
+        LOG_ERROR(TAG, "Failed to get STA MAC address: 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventGetSTAMacFailed(err));
+    }
+    __store_str_mac(addr, mac_addr, sizeof(mac_addr));
+
     if (temp_credentials.should_store_credentials)
     {
         if (Status err = __save_credentials(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to save WiFi credentials to NVS: %d", static_cast<int>(err));
+            Error::RegisterErrorEvent(WiFiErrors::ErrorEventCredentialsSaveFailed(static_cast<int32_t>(err)));
         }
     }
 }
@@ -692,6 +746,7 @@ void WiFiManager::on_ap_failed_connect()
         if (Status err = __start_ap(Settings::GetConfig().wifi.ap_ssid, Settings::GetConfig().wifi.ap_password); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to start AP after failed connection: %d", static_cast<int>(err));
+            Error::RegisterErrorEvent(WiFiErrors::ErrorEventStartAPFallbackFailed(static_cast<int32_t>(err)));
         }
     }
     else state = ConnectFailed;
@@ -706,6 +761,14 @@ void WiFiManager::on_ap_started()
 {
     state = Started;
     sprintf(ip_addr, "192.168.4.1"); // Default AP IP
+
+    uint8_t addr[6];
+    if (esp_err_t err = esp_wifi_get_mac(WIFI_IF_AP, addr); err != ESP_OK)
+    {
+        LOG_ERROR(TAG, "Failed to get AP MAC address: 0x%x", err);
+        Error::RegisterErrorEvent(WiFiErrors::ErrorEventGetAPMacFailed(err));
+    }
+    __store_str_mac(addr, mac_addr, sizeof(mac_addr));
 }
 
 void WiFiManager::on_ap_stopping()

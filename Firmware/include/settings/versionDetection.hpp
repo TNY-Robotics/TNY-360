@@ -4,6 +4,7 @@
 #include "settings/Settings.hpp"
 #include "settings/V1.hpp"
 #include "settings/V2.hpp"
+#include "settings/Settings.Error.hpp"
 #include <driver/i2c_master.h>
 
 namespace Settings
@@ -27,6 +28,7 @@ namespace Settings
         if (esp_err_t err = i2c_new_master_bus(&config, &handle); err != ESP_OK)
         {
             LOG_ERROR(TAG, "Failed to initialize I2C bus with error: 0x%0x", err);
+            Error::RegisterErrorEvent(SettingsErrors::ErrorEventI2CInitFailed(err));
             return false;
         }
 
@@ -38,6 +40,7 @@ namespace Settings
         if (esp_err_t err = i2c_del_master_bus(handle); err != ESP_OK)
         {
             LOG_ERROR(TAG, "Failed to delete I2C bus with error: 0x%0x", err);
+            Error::RegisterErrorEvent(SettingsErrors::ErrorEventI2CDeinitFailed(err));
             return false;
         }
         return true;
@@ -58,6 +61,7 @@ namespace Settings
             if (Status err = I2C::Deinit(); err != Status::Ok)
             {
                 LOG_ERROR(TAG, "Failed to deinitialize I2C for version detection, Error : %s", StatusToString(err));
+                Error::RegisterErrorEvent(SettingsErrors::ErrorEventI2CDeinitFailed(static_cast<int32_t>(err)));
                 return err;
             }
         }
@@ -78,6 +82,7 @@ namespace Settings
             if (!newI2CDevice(sda, scl, v1Handle))
             {
                 LOG_ERROR(TAG, "Failed to initialize V1 I2C bus");
+                Error::RegisterErrorEvent(SettingsErrors::ErrorEventI2CInitFailed(0));
                 return Status::Failure;
             }
 
@@ -101,6 +106,7 @@ namespace Settings
             if (!newI2CDevice(sda, scl, v2Handle))
             {
                 LOG_ERROR(TAG, "Failed to initialize V2 I2C bus");
+                Error::RegisterErrorEvent(SettingsErrors::ErrorEventI2CInitFailed(0));
                 return Status::Failure;
             }
             if (pingI2CDevice(v2Handle, 0x3D))
@@ -116,6 +122,7 @@ namespace Settings
 
         // If we reach here, we couldn't detect the version
         LOG_ERROR(TAG, "Failed to detect robot version");
+        Error::RegisterErrorEvent(SettingsErrors::ErrorEventVersionDetectFailed(0));
         version = RobotVersion::Unknown;
         goto cleanup;
 
@@ -126,6 +133,7 @@ namespace Settings
             if (Status err = I2C::Init(); err != Status::Ok)
             {
                 LOG_ERROR(TAG, "Failed to re-initialize I2C for version detection, Error : %s", StatusToString(err));
+                Error::RegisterErrorEvent(SettingsErrors::ErrorEventI2CInitFailed(static_cast<int32_t>(err)));
                 return err;
             }
         }

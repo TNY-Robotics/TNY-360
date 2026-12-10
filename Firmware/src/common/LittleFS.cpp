@@ -1,5 +1,6 @@
 #include "common/LittleFS.hpp"
 #include "common/Log.hpp"
+#include "common/Storage.Error.hpp"
 #include "esp_littlefs.h"
 #include <sys/stat.h>
 #include <dirent.h>
@@ -14,8 +15,6 @@ namespace LittleFS
 
     Status Init()
     {
-        LOG_SCOPE(TAG, "LittleFS::Init");
-        
         if (initialized) return Status::Ok;
 
         // Mount filesystem partition
@@ -32,7 +31,7 @@ namespace LittleFS
         if (esp_err_t ret = esp_vfs_littlefs_register(&conf); ret != ESP_OK)
         {
             LOG_ERROR(TAG, "Failed to mount filesystem partition. Error code: %d", ret);
-            // ErrorHandle(ErrorStruct::FileSystemInitFailed);
+            Error::RegisterErrorEvent(StorageErrors::ErrorEventFilesystemMountFailed(ret));
             return Status::Unknown;
         }
 
@@ -50,7 +49,7 @@ namespace LittleFS
         if (esp_err_t ret = esp_vfs_littlefs_register(&userdata_conf); ret != ESP_OK)
         {
             LOG_ERROR(TAG, "Failed to mount userdata partition. Error code: %d", ret);
-            // ErrorHandle(ErrorStruct::UserDataInitFailed);
+            Error::RegisterErrorEvent(StorageErrors::ErrorEventUserdataMountFailed(ret));
             return Status::Unknown;
         }
 
@@ -68,6 +67,7 @@ namespace LittleFS
         if (esp_err_t ret = esp_vfs_littlefs_unregister(FILESYSTEM_ROOT_FOLDER); ret != ESP_OK)
         {
             LOG_ERROR(TAG, "Failed to unmount filesystem partition. Error code: %d", ret);
+            Error::RegisterErrorEvent(StorageErrors::ErrorEventFilesystemUnmountFailed(ret));
             return Status::Unknown;
         }
 
@@ -75,6 +75,7 @@ namespace LittleFS
         if (esp_err_t ret = esp_vfs_littlefs_unregister(USERDATA_ROOT_FOLDER); ret != ESP_OK)
         {
             LOG_ERROR(TAG, "Failed to unmount userdata partition. Error code: %d", ret);
+            Error::RegisterErrorEvent(StorageErrors::ErrorEventUserdataUnmountFailed(ret));
             return Status::Unknown;
         }
 
@@ -91,6 +92,7 @@ namespace LittleFS
         if (stat(path, &st) != 0)
         {
             LOG_ERROR(TAG, "Failed to get file size for path: %s", path);
+            Error::RegisterErrorEvent(StorageErrors::ErrorEventFileSizeReadFailed());
             return Status::NotFound;
         }
 
@@ -109,6 +111,7 @@ namespace LittleFS
         if (file == nullptr)
         {
             LOG_ERROR(TAG, "Failed to open file for reading: %s", path);
+            Error::RegisterErrorEvent(StorageErrors::ErrorEventFileOpenReadFailed());
             return Status::NotFound;
         }
 
@@ -118,6 +121,7 @@ namespace LittleFS
         if (bytesRead == 0)
         {
             LOG_ERROR(TAG, "Failed to read file: %s", path);
+            Error::RegisterErrorEvent(StorageErrors::ErrorEventFileReadFailed());
             return Status::Failure;
         }
 
@@ -135,6 +139,7 @@ namespace LittleFS
         if (file == nullptr)
         {
             LOG_ERROR(TAG, "Failed to open file for writing: %s", path);
+            Error::RegisterErrorEvent(StorageErrors::ErrorEventFileOpenWriteFailed());
             return Status::NotFound;
         }
 
@@ -144,6 +149,7 @@ namespace LittleFS
         if (bytesWritten != dataSize)
         {
             LOG_ERROR(TAG, "Failed to write all data to file: %s", path);
+            Error::RegisterErrorEvent(StorageErrors::ErrorEventFileWriteFailed());
             return Status::Failure;
         }
 
@@ -191,6 +197,7 @@ namespace LittleFS
                 if (remove(fullPath.c_str()) != 0)
                 {
                     LOG_ERROR(TAG, "Failed to delete file: %s", fullPath.c_str());
+                    Error::RegisterErrorEvent(StorageErrors::ErrorEventFileDeleteFailed());
                     closedir(dir);
                     return Status::Failure;
                 }
@@ -201,6 +208,7 @@ namespace LittleFS
         if (rmdir(path) != 0)
         {
             LOG_ERROR(TAG, "Failed to delete directory: %s", path);
+            Error::RegisterErrorEvent(StorageErrors::ErrorEventDirectoryDeleteFailed());
             return Status::Failure;
         }
 

@@ -21,7 +21,7 @@ Status SpeakerI2S::init()
     if (err != ESP_OK)
     {
         txChannel = nullptr;
-        Error::RegisterErrorEvent(ErrorEventCreateI2SFailed(err));
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventI2SChannelCreateFailed(err));
         return Status::Failure;
     }
 
@@ -46,7 +46,7 @@ Status SpeakerI2S::init()
     err = i2s_channel_init_std_mode(txChannel, &stdConfig);
     if (err != ESP_OK)
     {
-        Error::RegisterErrorEvent(ErrorEventInitPDMFailed(err));
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventModeInitFailed(err));
         i2s_del_channel(txChannel);
         txChannel = nullptr;
         return Status::Failure;
@@ -55,7 +55,7 @@ Status SpeakerI2S::init()
     err = i2s_channel_enable(txChannel);
     if (err != ESP_OK)
     {
-        Error::RegisterErrorEvent(ErrorEventEnableI2SFailed(err));
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventChannelEnableFailed(err));
         i2s_del_channel(txChannel);
         txChannel = nullptr;
         return Status::Failure;
@@ -74,14 +74,14 @@ Status SpeakerI2S::deinit()
     esp_err_t err = i2s_channel_disable(txChannel);
     if (err != ESP_OK && err != ESP_ERR_INVALID_STATE)
     {
-        Error::RegisterErrorEvent(ErrorEventDisableI2SFailed(err));
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventChannelDisableFailed(err));
         return Status::Failure;
     }
 
     err = i2s_del_channel(txChannel);
     if (err != ESP_OK)
     {
-        Error::RegisterErrorEvent(ErrorEventDeleteI2SFailed(err));
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventChannelDeleteFailed(err));
         return Status::Failure;
     }
 

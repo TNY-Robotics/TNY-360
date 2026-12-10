@@ -1,6 +1,7 @@
 #pragma once
 #include "common/utils.hpp"
 #include "common/Log.hpp"
+#include "locomotion/ControlLoop.Error.hpp"
 #include "driver/gptimer.h"
 #include "locomotion/providers/MotionProvider.hpp"
 
@@ -77,10 +78,12 @@ public:
         MotionProvider* mp = pending_motion_provider_flag ? pending_motion_provider : motion_provider;
         if (!mp) {
             LOG_ERROR(TAG, "No motion provider is currently set");
+            Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventNoProvider());
             return nullptr;
         }
         if (mp->getType() != T::GetType()) {
             LOG_ERROR(TAG, "Motion provider type mismatch. Expected [%d], got [%d]", T::GetType(), mp->getType());
+            Error::RegisterErrorEvent(ControlLoopErrors::ErrorEventProviderTypeMismatch(static_cast<uint8_t>(mp->getType()), static_cast<uint8_t>(T::GetType())));
             return nullptr;
         }
         return static_cast<T*>(mp);

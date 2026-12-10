@@ -36,7 +36,7 @@ Status SoundMixer::init(Speaker* speaker)
         if (ret != pdPASS)
         {
             LOG_ERROR(TAG, "Failed to create SoundMixer task");
-            Error::RegisterErrorEvent(ErrorEventCreateTaskFailed(ret));
+            Error::RegisterErrorEvent(SpeakerErrors::ErrorEventMixerTaskCreateFailed(static_cast<int32_t>(ret)));
             return Status::Failure;
         }
     }
@@ -84,6 +84,7 @@ Status SoundMixer::addSoundProvider(SoundProvider* provider)
         }
     }
     LOG_WARNING(TAG, "No available slot to add audio provider");
+    Error::RegisterErrorEvent(SpeakerErrors::ErrorEventProviderSlotUnavailable());
     return Status::NoMemory;
 }
 

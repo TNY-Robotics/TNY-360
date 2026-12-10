@@ -1,4 +1,5 @@
 #include "network/WebInterface.hpp"
+#include "network/Network.Error.hpp"
 #include <string>
 #include "common/Log.hpp"
 #include "common/LittleFS.hpp"
@@ -58,6 +59,7 @@ Status WebInterface::init()
     {
         server = nullptr;
         LOG_ERROR(TAG, "Failed to start web server");
+        Error::RegisterErrorEvent(NetworkErrors::ErrorEventWebServerStartFailed(0));
         // ErrorHandle(ErrorStruct::WebInterfaceInitFailed);
         return Status::Unknown;
     }
@@ -82,6 +84,7 @@ Status WebInterface::init()
     if (!files_present)
     {
         LOG_ERROR(TAG, "Website files not found in LittleFS. Switching to safe mode.");
+        Error::RegisterErrorEvent(NetworkErrors::ErrorEventWebContentMissing());
 
         // Register safe-mode handlers (index page + connect api)
         httpd_uri_t safe_uri = {
@@ -246,6 +249,7 @@ esp_err_t WebInterface::send_file_chunked(httpd_req_t *req, const char *filepath
     if (!fd)
     {
         LOG_ERROR(TAG, "Failed to read file: %s", filepath);
+        Error::RegisterErrorEvent(NetworkErrors::ErrorEventFileReadFailed(0));
         return HTTPD_500_INTERNAL_SERVER_ERROR;
     }
 
@@ -506,6 +510,7 @@ esp_err_t WebInterface::usrdta_request_handler(httpd_req_t *req)
             {
                 httpd_resp_set_status(req, "500 Internal Server Error");
                 LOG_ERROR(TAG, "Failed to create folder: %s, error: %d", new_folder_path, errno);
+                Error::RegisterErrorEvent(NetworkErrors::ErrorEventFileCreateFailed(errno));
                 return httpd_resp_send(req, "Failed to create folder", HTTPD_RESP_USE_STRLEN);
             }
 
@@ -518,6 +523,7 @@ esp_err_t WebInterface::usrdta_request_handler(httpd_req_t *req)
         {
             httpd_resp_set_status(req, "500 Internal Server Error");
             LOG_ERROR(TAG, "Failed to create file: %s, error: %d", path, errno);
+            Error::RegisterErrorEvent(NetworkErrors::ErrorEventFileCreateFailed(errno));
             return httpd_resp_send(req, "Failed to create file", HTTPD_RESP_USE_STRLEN);
         }
 
@@ -545,6 +551,7 @@ esp_err_t WebInterface::usrdta_request_handler(httpd_req_t *req)
                 remove(path);
                 httpd_resp_set_status(req, "500 Internal Server Error");
                 LOG_ERROR(TAG, "Disk write error while uploading file: %s, error: %d", path, errno);
+                Error::RegisterErrorEvent(NetworkErrors::ErrorEventFileUploadFailed(errno));
                 return httpd_resp_send(req, "Disk write error", HTTPD_RESP_USE_STRLEN);
             }
             
@@ -579,6 +586,7 @@ esp_err_t WebInterface::usrdta_request_handler(httpd_req_t *req)
                 {
                     httpd_resp_set_status(req, "500 Internal Server Error");
                     LOG_ERROR(TAG, "Failed to delete folder: %s, error: %d", path, errno);
+                    Error::RegisterErrorEvent(NetworkErrors::ErrorEventFileDeleteFailed(errno));
                     return httpd_resp_send(req, "Failed to delete folder", HTTPD_RESP_USE_STRLEN);
                 }
             }
@@ -586,6 +594,7 @@ esp_err_t WebInterface::usrdta_request_handler(httpd_req_t *req)
             {
                 httpd_resp_set_status(req, "500 Internal Server Error");
                 LOG_ERROR(TAG, "Failed to delete file: %s, error: %d", path, errno);
+                Error::RegisterErrorEvent(NetworkErrors::ErrorEventFileDeleteFailed(errno));
                 return httpd_resp_send(req, "Failed to delete file", HTTPD_RESP_USE_STRLEN);
             }
 
@@ -615,6 +624,7 @@ esp_err_t WebInterface::usrdta_request_handler(httpd_req_t *req)
                 {
                     httpd_resp_set_status(req, "500 Internal Server Error");
                     LOG_ERROR(TAG, "Failed to rename file from %s to %s. Error code: %d", path, new_path, errno);
+                    Error::RegisterErrorEvent(NetworkErrors::ErrorEventFileRenameFailed(errno));
                     return httpd_resp_send(req, "Failed to rename", HTTPD_RESP_USE_STRLEN);
                 }
             }

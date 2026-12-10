@@ -1,4 +1,5 @@
 #include "network/WebSocket.hpp"
+#include "network/Network.Error.hpp"
 #include "common/Log.hpp"
 #include "Robot.hpp"
 #include <esp_wifi.h>
@@ -25,6 +26,7 @@ namespace WebSocketUtils
         esp_err_t err = httpd_ws_send_frame_async(resp->hd, resp->fd, &ws_pkt);
         if (err != ESP_OK) {
             LOG_ERROR("WebSocket", "httpd_ws_send_frame_async failed with error 0x%0x", err);
+            Error::RegisterErrorEvent(NetworkErrors::ErrorEventWebSocketSendFailed(err));
         }
         
         free(resp->payload);
@@ -55,6 +57,7 @@ Status WebSocket::init()
     {
         server_handle = nullptr;
         LOG_ERROR(TAG, "Failed to start WebSocket server");
+        Error::RegisterErrorEvent(NetworkErrors::ErrorEventWebSocketStartFailed(0));
         return Status::Unknown;
     }
 
@@ -100,6 +103,7 @@ void WebSocket::sendResponse(void* context, const Protocol::MessageHeader& heade
     uint8_t* packet = (uint8_t*)malloc(total_len);
     if (!packet) {
         LOG_ERROR(TAG, "WebSocket::sendResponse malloc failed");
+        Error::RegisterErrorEvent(NetworkErrors::ErrorEventWebSocketAllocateFailed(0));
         return;
     }
 
@@ -117,6 +121,7 @@ void WebSocket::sendResponse(void* context, const Protocol::MessageHeader& heade
 
     if (esp_err_t err = httpd_queue_work(this->server_handle, WebSocketUtils::ws_async_send_worker, work_arg); err != ESP_OK) {
         LOG_ERROR(TAG, "httpd_queue_work failed with error 0x%0x", err);
+        Error::RegisterErrorEvent(NetworkErrors::ErrorEventWebSocketQueueFailed(err));
         free(packet);
         delete work_arg;
     }
@@ -159,6 +164,7 @@ esp_err_t WebSocket::ws_handler(httpd_req_t* ws_req)
     esp_err_t ret = httpd_ws_recv_frame(ws_req, &ws_pkt, 0);
     if (ret != ESP_OK) {
         LOG_ERROR(TAG, "httpd_ws_recv_frame failed with error 0x%0x", ret);
+        Error::RegisterErrorEvent(NetworkErrors::ErrorEventWebSocketReceiveFailed(ret));
         return ret;
     }
 
@@ -169,18 +175,21 @@ esp_err_t WebSocket::ws_handler(httpd_req_t* ws_req)
 
     if (ws_pkt.len > WEBSOCKET_MAX_MSG_SIZE) {
         LOG_WARNING(TAG, "WebSocket message too large: %d bytes", ws_pkt.len);
+        Error::RegisterErrorEvent(NetworkErrors::ErrorEventWebSocketMessageTooLarge(static_cast<int32_t>(ws_pkt.len)));
         return ESP_ERR_NO_MEM;
     }
 
     ws_pkt.payload = (uint8_t*) malloc(ws_pkt.len + 1);
     if (!ws_pkt.payload) {
         LOG_ERROR(TAG, "WebSocket::ws_handler malloc failed");
+        Error::RegisterErrorEvent(NetworkErrors::ErrorEventWebSocketAllocateFailed(0));
         return ESP_ERR_NO_MEM;
     }
 
     ret = httpd_ws_recv_frame(ws_req, &ws_pkt, ws_pkt.len);
     if (ret != ESP_OK) {
         LOG_ERROR(TAG, "httpd_ws_recv_frame failed with error 0x%X", ret);
+        Error::RegisterErrorEvent(NetworkErrors::ErrorEventWebSocketReceiveFailed(ret));
         free(ws_pkt.payload);
         return ESP_FAIL;
     }

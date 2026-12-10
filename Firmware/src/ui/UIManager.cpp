@@ -3,6 +3,7 @@
 #include "ui/Icons.hpp"
 #include "common/Log.hpp"
 #include "settings/Settings.hpp"
+#include "drivers/CameraDriver.Error.hpp"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -28,8 +29,6 @@ Status UIManager::init()
         }
     }
 
-    LOG_INFO(TAG, "Marge minimale de pile avant caméra: %u octets", (unsigned)uxTaskGetStackHighWaterMark(nullptr));
-
     if (Status err = camera.init(); err == Status::Ok)
     {
         if (Status err = camera.start(); err != Status::Ok)
@@ -37,6 +36,7 @@ Status UIManager::init()
             // not critical, we can still use the ui without camera features
             // don't return failure, just log the error
             LOG_ERROR(TAG, "Camera start failed. Error : 0x%0x", err);
+            Error::RegisterErrorEvent(ErrorEventServerStartFailed(static_cast<esp_err_t>(err)));
         }
     }
     else
@@ -44,6 +44,7 @@ Status UIManager::init()
         // not critical, we can still use the ui without camera features
         // don't return failure, just log the error
         LOG_ERROR(TAG, "Camera init failed. Error : 0x%0x", err);
+        Error::RegisterErrorEvent(ErrorEventCameraInitFailed(static_cast<esp_err_t>(err)));
     }
     
     return Status::Ok;

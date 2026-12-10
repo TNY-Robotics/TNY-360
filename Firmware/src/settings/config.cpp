@@ -1,4 +1,5 @@
 #include "settings/Settings.hpp"
+#include "settings/Settings.Error.hpp"
 #include "common/Log.hpp"
 
 constexpr static const char* TAG = "Settings";
@@ -432,6 +433,7 @@ void RobotConfig::loadFromStream(std::istream &inputStream)
     else
     {
         LOG_ERROR(TAG, "Failed to deserialize JSON from stream");
+        Error::RegisterErrorEvent(SettingsErrors::ErrorEventStreamDeserializeFailed());
     }
 }
 
@@ -445,6 +447,7 @@ void RobotConfig::loadFromString(const char* jsonString)
     else
     {
         LOG_ERROR(TAG, "Failed to deserialize JSON from string");
+        Error::RegisterErrorEvent(SettingsErrors::ErrorEventStringDeserializeFailed());
     }
 }
 

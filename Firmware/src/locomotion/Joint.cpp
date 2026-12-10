@@ -1,4 +1,5 @@
 #include "locomotion/Joint.hpp"
+#include "locomotion/Joint.Error.hpp"
 #include "common/config.hpp"
 #include "common/Log.hpp"
 #include "locomotion/JointCalibration.hpp"
@@ -37,7 +38,7 @@ Status Joint::init()
     if (Status err = JointCalibration::Init(this->id); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to initialize JointCalibration module with error [%s]", StatusToString(err));
-        // TODO : Register error event
+        Error::RegisterErrorEvent(JointErrors::ErrorEventCalibrationInitFailed(static_cast<int32_t>(err)));
         return err;
     }
 
@@ -45,7 +46,7 @@ Status Joint::init()
     if (Status err = motor_controller.init(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to initialize motor controller for joint %d with error [%s]", id, StatusToString(err));
-        // TODO : Register error event
+        Error::RegisterErrorEvent(JointErrors::ErrorEventMotorControllerInitFailed(static_cast<int32_t>(err)));
         return err;
     }
 
@@ -53,6 +54,7 @@ Status Joint::init()
     if (Status err = disable(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to disable motor controller for joint %d with error [%s]", id, StatusToString(err));
+        Error::RegisterErrorEvent(JointErrors::ErrorEventMotorControllerDisableFailed(static_cast<int32_t>(err)));
         return err;
     }
     
@@ -91,6 +93,7 @@ Status Joint::estimateState(float dt)
         if (Status err = get_motor_position(feedback_angle_rad); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to get motor position for joint %d with error [%s]", id, StatusToString(err));
+            Error::RegisterErrorEvent(JointErrors::ErrorEventPositionReadFailed(static_cast<int32_t>(err)));
             return err;
         }
 
@@ -120,7 +123,10 @@ Status Joint::applyCommand(float joint_angle_rad, float dt)
     if (!motor_controller.isEnabled())
     {
         if (id != Joint::Id::EarLeft && id != Joint::Id::EarRight) // Ears are not critical, so we don't log an error for them
+        {
             LOG_WARNING(TAG, "Motor controller for joint %d is not enabled. Will not apply command (but returning Ok).", id);
+            Error::RegisterErrorEvent(JointErrors::ErrorEventControllerNotEnabled(static_cast<int32_t>(id)));
+        }
         return Status::Ok;
     }
 
@@ -128,6 +134,7 @@ Status Joint::applyCommand(float joint_angle_rad, float dt)
     if (Status err = set_motor_position(joint_angle_rad); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to set motor position for joint %d with error [%s]", id, StatusToString(err));
+        Error::RegisterErrorEvent(JointErrors::ErrorEventPositionWriteFailed(static_cast<int32_t>(err)));
         return err;
     }
     
@@ -146,6 +153,7 @@ Status Joint::enable()
         if (Status err = get_motor_position(feedback_angle_rad); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Could not get motor position for joint %d with error [%s]", id, StatusToString(err));
+            Error::RegisterErrorEvent(JointErrors::ErrorEventPositionReadFailed(static_cast<int32_t>(err)));
             return err;
         }
         model_angle_rad = feedback_angle_rad;
@@ -158,6 +166,7 @@ Status Joint::enable()
         if (Status err = motor_controller.enable(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Could not enable motor controller for joint %d with error [%s]", id, StatusToString(err));
+            Error::RegisterErrorEvent(JointErrors::ErrorEventControllerEnableFailed(static_cast<int32_t>(err)));
             return err;
         }
     }
@@ -173,6 +182,7 @@ Status Joint::disable()
     if (Status err = motor_controller.disable(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Could not disable motor controller for joint %d with error [%s]", id, StatusToString(err));
+        Error::RegisterErrorEvent(JointErrors::ErrorEventMotorControllerDisableFailed(static_cast<int32_t>(err)));
         return err;
     }
     return Status::Ok;

@@ -134,3 +134,64 @@ public:
         appendPayload(err);
     }
 };
+
+namespace IMUErrors
+{
+    enum class CalibrationSubmoduleID : uint8_t
+    {
+        Calibration = 0x04,
+    };
+
+    enum class CalibrationCodeID : uint8_t
+    {
+        StoredCalibrationUnavailable = 0x01,
+        MovementDetected = 0x02,
+        RobotNotStationary = 0x03,
+    };
+
+    /** <API_REF>
+     * @error 0x09040102 StoredCalibrationUnavailable
+     * @desc Stored IMU calibration could not be loaded; the default calibration is used.
+     * @fix This is likely a bug in the firmware or a chip-specific issue. Try recalibrating the IMU or erasing the chip's flash memory. If the issue persists, please report it.
+     * @payload status int32 The calibration load status.
+     */
+    class ErrorEventStoredCalibrationUnavailable : public Error::ErrorEventBuilder
+    {
+    public:
+        explicit ErrorEventStoredCalibrationUnavailable(int32_t status) :
+            ErrorEventBuilder(Error::ModuleID::IMU, CalibrationSubmoduleID::Calibration, CalibrationCodeID::StoredCalibrationUnavailable, Error::ErrorSeverity::Warning)
+        {
+            appendPayload(status);
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x09040202 MovementDetected
+     * @desc Movement was detected while collecting IMU calibration samples.
+     * @fix Keep the robot stationary and flat during IMU calibration. If the issue persists, check the IMU mounting and ensure that it is properly secured to the robot's body.
+     * @payload accelerationNorm float32 The measured acceleration vector norm.
+     */
+    class ErrorEventMovementDetected : public Error::ErrorEventBuilder
+    {
+    public:
+        explicit ErrorEventMovementDetected(float accelerationNorm) :
+            ErrorEventBuilder(Error::ModuleID::IMU, CalibrationSubmoduleID::Calibration, CalibrationCodeID::MovementDetected, Error::ErrorSeverity::Warning)
+        {
+            appendPayload(accelerationNorm);
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x09040303 RobotNotStationary
+     * @desc IMU calibration failed because the robot was not stationary.
+     * @fix Keep the robot stationary during IMU calibration. If the issue persists, check the IMU mounting and ensure that it is properly secured to the robot's body.
+     */
+    class ErrorEventRobotNotStationary : public Error::ErrorEventBuilder
+    {
+    public:
+        ErrorEventRobotNotStationary() :
+            ErrorEventBuilder(Error::ModuleID::IMU, CalibrationSubmoduleID::Calibration, CalibrationCodeID::RobotNotStationary, Error::ErrorSeverity::Error)
+        {
+        }
+    };
+}

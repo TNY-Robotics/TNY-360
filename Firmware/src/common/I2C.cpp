@@ -17,8 +17,6 @@ namespace I2C
 
     Status Init()
     {
-        LOG_SCOPE(TAG, "I2C::Init");
-
         if (initialized) return Status::Ok;
 
         // First setup the primary I2C bus
@@ -73,8 +71,6 @@ namespace I2C
 
     Status Deinit()
     {
-        LOG_SCOPE(TAG, "I2C::Deinit");
-
         if (!initialized) return Status::Ok;
 
         if (handle_primary)

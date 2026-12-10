@@ -248,6 +248,8 @@ private:
     Status __load_stored_credentials();
     Status __save_credentials();
     Status __erase_stored_credentials();
+    
+    void __store_str_mac(const uint8_t* mac, char* out_str, size_t out_str_size);
 
     void on_ap_connecting();
     void on_ap_connected();

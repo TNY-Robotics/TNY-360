@@ -107,12 +107,14 @@ namespace MotorDriver
         if (!initialized)
         {
             LOG_ERROR(TAG, "MotorDriver not initialized");
+            Error::RegisterErrorEvent(ErrorEventNotInitialized());
             return Status::InvalidState;
         }
 
         if (id >= CHANNEL_COUNT)
         {
             LOG_ERROR(TAG, "Invalid motor ID: %d", id);
+            Error::RegisterErrorEvent(ErrorEventInvalidMotorID(static_cast<uint8_t>(id)));
             return Status::InvalidArgs;
         }
 
@@ -120,6 +122,7 @@ namespace MotorDriver
         if (pwm > 4096)
         {
             LOG_ERROR(TAG, "Invalid duty cycle value: %f", duty_cycle);
+            Error::RegisterErrorEvent(ErrorEventInvalidDutyCycle(duty_cycle));
             return Status::InvalidArgs;
         }
 
@@ -132,12 +135,14 @@ namespace MotorDriver
         if (!initialized)
         {
             LOG_ERROR(TAG, "MotorDriver not initialized");
+            Error::RegisterErrorEvent(ErrorEventNotInitialized());
             return Status::InvalidState;
         }
 
         if (id >= CHANNEL_COUNT)
         {
             LOG_ERROR(TAG, "Invalid motor ID: %d", id);
+            Error::RegisterErrorEvent(ErrorEventInvalidMotorID(static_cast<uint8_t>(id)));
             return Status::InvalidArgs;
         }
 
@@ -150,6 +155,7 @@ namespace MotorDriver
         if (!initialized)
         {
             LOG_ERROR(TAG, "MotorDriver not initialized");
+            Error::RegisterErrorEvent(ErrorEventNotInitialized());
             return Status::InvalidState;
         }
 
@@ -159,6 +165,7 @@ namespace MotorDriver
         if (Status err = SendData(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to send PWM values to PCA9685");
+            Error::RegisterErrorEvent(ErrorEventSendDataFailed(static_cast<esp_err_t>(err)));
             return err;
         }
 

@@ -1,4 +1,5 @@
 #include "boot/MenuBootDiagnostic.hpp"
+#include "System.Error.hpp"
 #include "ui/Icons.hpp"
 #include "ui/Draw.hpp"
 #include "common/config.hpp"
@@ -137,12 +138,14 @@ void MenuBootDiagnostic::onUpdate()
                 if (Status err = NVS::Open("boot", &nvsHandle); err != Status::Ok)
                 {
                     LOG_ERROR(TAG, "Error opening NVS 'boot' namespace : %d", err);
+                    Error::RegisterErrorEvent(System::ErrorEventBootNamespaceOpenFailed(static_cast<int32_t>(err)));
                     return;
                 }
                 bool skip_diag = true;
                 if (Status err = nvsHandle->set<bool>("skip_diag", skip_diag); err != Status::Ok)
                 {
                     LOG_ERROR(TAG, "Error writing skip diagnostic flag to NVS : %d", err);
+                    Error::RegisterErrorEvent(System::ErrorEventBootFlagWriteFailed(static_cast<int32_t>(err)));
                 }
                 NVS::Close(nvsHandle);
             }

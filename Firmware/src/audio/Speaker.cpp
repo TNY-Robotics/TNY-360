@@ -16,5 +16,7 @@ Speaker* Speaker::Create()
     {
         return new SpeakerI2S();
     }
+    
+    // TODO : Register error event for unsupported Speaker type
     return nullptr;
 }

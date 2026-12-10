@@ -27,6 +27,7 @@ Status IMULSM::init()
     if (Status err = this->load_calib_from_nvs(); err != Status::Ok)
     {
         LOG_WARNING(TAG, "Failed to load calibration data from NVS, using default calibration");
+        Error::RegisterErrorEvent(IMUErrors::ErrorEventStoredCalibrationUnavailable(static_cast<int32_t>(err)));
     }
 
     lsm6ds3_info_t lsm_info = {

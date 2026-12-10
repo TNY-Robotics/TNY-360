@@ -1,4 +1,5 @@
 #include "network/protocol/Protocol.hpp"
+#include "network/protocol/Protocol.Error.hpp"
 #include "common/Log.hpp"
 
 #include "network/protocol/modules/system.hpp"
@@ -57,6 +58,7 @@ void Protocol::Dispatcher::handlePacket(ITransport* transport, void* context, co
     if (len < sizeof(MessageHeader))
     {
         LOG_ERROR(TAG, "Packet is too small (%u < %d)", len, sizeof(MessageHeader));
+        ::Error::RegisterErrorEvent(ProtocolErrors::ErrorEventPacketTooSmall(static_cast<int32_t>(len)));
         return;
     }
 
@@ -65,6 +67,7 @@ void Protocol::Dispatcher::handlePacket(ITransport* transport, void* context, co
     if (header->type != MessageType::Request)
     {
         LOG_ERROR(TAG, "Packet isn't of type request (%u != 1)", header->type);
+        ::Error::RegisterErrorEvent(ProtocolErrors::ErrorEventInvalidPacketType(static_cast<uint8_t>(header->type)));
         return;
     }
 
@@ -81,12 +84,14 @@ void Protocol::Dispatcher::handlePacket(ITransport* transport, void* context, co
     Module& mod = modules[module_id];
     if (mod.actions == nullptr) {
         LOG_ERROR(TAG, "Module %u not found", module_id);
+        ::Error::RegisterErrorEvent(ProtocolErrors::ErrorEventModuleNotFound(module_id));
         ctx.respond(ResponseStatus::UnknownModule);
         return; 
     }
 
     if (action_id >= mod.nb_actions || mod.actions[action_id] == nullptr) {
         LOG_ERROR(TAG, "Action %u not found in module %u", action_id, module_id);
+        ::Error::RegisterErrorEvent(ProtocolErrors::ErrorEventActionNotFound(action_id));
         ctx.respond(ResponseStatus::UnknownAction);
         return;
     }

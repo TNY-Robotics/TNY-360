@@ -6,6 +6,7 @@
 #include "common/utils.hpp"
 #include "common/config.hpp"
 #include "common/Log.hpp"
+#include "common/RPC.Error.hpp"
 
 namespace RPC
 {
@@ -55,6 +56,7 @@ namespace RPC
         {
             delete job; // Anti-leak security
             LOG_WARNING(TAG, "Request queue full, job dropped.");
+            Error::RegisterErrorEvent(RPCErrors::ErrorEventRequestQueueFull());
             return Status::NoMemory;
         }
 
@@ -101,6 +103,7 @@ namespace RPC
 
         if (rpcRequestQueue == nullptr || rpcResponseQueue == nullptr) {
             LOG_ERROR(TAG, "Failed to create RPC queues");
+            Error::RegisterErrorEvent(RPCErrors::ErrorEventQueueCreateFailed());
             // ErrorHandle(ErrorStruct::RPCInitFailed);
             return Status::Unknown; // Remplace par ton code d'erreur
         }
@@ -109,6 +112,7 @@ namespace RPC
         if (xTaskCreatePinnedToCore(core0_task_func, "RPC_Core0", 4096, nullptr, tskIDLE_PRIORITY + 5, &core0_executor_task, CORE_BRAIN) != pdPASS)
         {
             LOG_ERROR(TAG, "Error creating Core0 thread safe executor");
+            Error::RegisterErrorEvent(RPCErrors::ErrorEventExecutorCreateFailed());
             // ErrorHandle(ErrorStruct::RPCInitFailed);
             return Status::Unknown;
         }

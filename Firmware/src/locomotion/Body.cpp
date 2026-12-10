@@ -1,4 +1,5 @@
 #include "locomotion/Body.hpp"
+#include "locomotion/Body.Error.hpp"
 #include "drivers/PowerDriver.hpp"
 #include "settings/Settings.hpp"
 #include "common/config.hpp"
@@ -51,6 +52,7 @@ Status Body::init()
         if (Status err = legs[i].init(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to initialize leg %d with error: %s", i, StatusToString(err));
+            Error::RegisterErrorEvent(BodyErrors::ErrorEventLegInitFailed(static_cast<int32_t>(i), static_cast<int32_t>(err)));
             return err;
         }
     }
@@ -59,11 +61,13 @@ Status Body::init()
     if (Status err = ear_l.init(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to initialize left ear with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventEarInitFailed(0, static_cast<int32_t>(err)));
         return err;
     }
     if (Status err = ear_r.init(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to initialize right ear with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventEarInitFailed(1, static_cast<int32_t>(err)));
         return err;
     }
 
@@ -76,6 +80,7 @@ Status Body::init()
             delete imu;
             imu = nullptr;
             LOG_ERROR(TAG, "Failed to initialize IMU with error: %s", StatusToString(err));
+            Error::RegisterErrorEvent(BodyErrors::ErrorEventIMUInitFailed(static_cast<int32_t>(err)));
             return err;
         }
     }
@@ -84,6 +89,7 @@ Status Body::init()
     if (Status err = PowerDriver::Init(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to initialize PowerDriver with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventPowerInitFailed(static_cast<int32_t>(err)));
         return err;
     }
 
@@ -91,6 +97,7 @@ Status Body::init()
     if (Status err = RPC::Init(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to initialize RPC layer with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventRPCInitFailed(static_cast<int32_t>(err)));
         return err;
     }
 
@@ -103,6 +110,7 @@ Status Body::deinit()
     if (Status err = RPC::DeInit(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to deinitialize RPC layer with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventRPCDeinitFailed(static_cast<int32_t>(err)));
         return err;
     }
 
@@ -110,6 +118,7 @@ Status Body::deinit()
     if (Status err = PowerDriver::Deinit(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to deinitialize PowerDriver with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventPowerDeinitFailed(static_cast<int32_t>(err)));
         return err;
     }
 
@@ -119,6 +128,7 @@ Status Body::deinit()
         if (Status err = legs[i].deinit(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to deinitialize leg %d with error: %s", i, StatusToString(err));
+            Error::RegisterErrorEvent(BodyErrors::ErrorEventLegDeinitFailed(static_cast<int32_t>(i), static_cast<int32_t>(err)));
             return err;
         }
     }
@@ -127,11 +137,13 @@ Status Body::deinit()
     if (Status err = ear_l.deinit(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to deinitialize left ear with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventEarDeinitFailed(0, static_cast<int32_t>(err)));
         return err;
     }
     if (Status err = ear_r.deinit(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to deinitialize right ear with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventEarDeinitFailed(1, static_cast<int32_t>(err)));
         return err;
     }
 
@@ -141,6 +153,7 @@ Status Body::deinit()
         if (Status err = imu->deinit(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to deinitialize IMU with error: %s", StatusToString(err));
+            Error::RegisterErrorEvent(BodyErrors::ErrorEventIMUDeinitFailed(static_cast<int32_t>(err)));
             return err;
         }
         delete imu;
@@ -158,6 +171,7 @@ Status Body::estimateState(float dt)
         if (Status err = imu->estimateState(dt); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to estimate state for IMU with error: %s", StatusToString(err));
+            Error::RegisterErrorEvent(BodyErrors::ErrorEventIMUEstimateStateFailed(static_cast<int32_t>(err)));
             return err;
         }
     }
@@ -168,6 +182,7 @@ Status Body::estimateState(float dt)
         if (Status err = legs[i].estimateState(dt); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to estimate state for leg %d with error: %s", i, StatusToString(err));
+            Error::RegisterErrorEvent(BodyErrors::ErrorEventLegEstimateStateFailed(static_cast<int32_t>(i), static_cast<int32_t>(err)));
             return err;
         }
     }
@@ -184,6 +199,7 @@ Status Body::applyCommand(BodyJointState jointState, float dt)
         if ((err = legs[i].applyCommand(jointState.leg_joints[i], dt)) != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to apply command to leg %d with error: %s", i, StatusToString(err));
+            Error::RegisterErrorEvent(BodyErrors::ErrorEventLegCommandApplyFailed(static_cast<int32_t>(i), static_cast<int32_t>(err)));
             return err;
         }
     }
@@ -192,11 +208,13 @@ Status Body::applyCommand(BodyJointState jointState, float dt)
     if ((err = ear_l.applyCommand(jointState.ear_l_rad, dt)) != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to apply command to left ear with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventEarCommandApplyFailed(0, static_cast<int32_t>(err)));
         return err;
     }
     if ((err = ear_r.applyCommand(jointState.ear_r_rad, dt)) != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to apply command to right ear with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventEarCommandApplyFailed(1, static_cast<int32_t>(err)));
         return err;
     }
     return Status::Ok;
@@ -212,6 +230,7 @@ Status Body::enable()
         if ((err = legs[i].enable()) != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to enable leg %d with error: %s", i, StatusToString(err));
+            Error::RegisterErrorEvent(BodyErrors::ErrorEventLegEnableFailed(static_cast<int32_t>(i), static_cast<int32_t>(err)));
             return err;
         }
     }
@@ -220,11 +239,13 @@ Status Body::enable()
     if ((err = ear_l.enable()) != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to enable left ear with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventEarEnableFailed(0, static_cast<int32_t>(err)));
         return err;
     }
     if ((err = ear_r.enable()) != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to enable right ear with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventEarEnableFailed(1, static_cast<int32_t>(err)));
         return err;
     }
 
@@ -241,6 +262,7 @@ Status Body::disable()
         if ((err = legs[i].disable()) != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to disable leg %d with error: %s", i, StatusToString(err));
+            Error::RegisterErrorEvent(BodyErrors::ErrorEventLegDisableFailed(static_cast<int32_t>(i), static_cast<int32_t>(err)));
             return err;
         }
     }
@@ -249,11 +271,13 @@ Status Body::disable()
     if ((err = ear_l.disable()) != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to disable left ear with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventEarDisableFailed(0, static_cast<int32_t>(err)));
         return err;
     }
     if ((err = ear_r.disable()) != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to disable right ear with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventEarDisableFailed(1, static_cast<int32_t>(err)));
         return err;
     }
 

@@ -20,6 +20,9 @@ enum class CodeID : uint8_t
 
     // Runtime
     SendDataFailed = 0x01,
+    NotInitialized = 0x02,
+    InvalidMotorID = 0x03,
+    InvalidDutyCycle = 0x04,
 
     // Cleanup
     DeleteFailed = 0x01,
@@ -116,6 +119,52 @@ public:
         ErrorEventBuilder(Error::ModuleID::MotorDriver, SubmoduleID::Runtime, CodeID::SendDataFailed, Error::ErrorSeverity::Trace)
     {
         appendPayload(err);
+    }
+};
+
+/** <API_REF>
+ * @error 0x07020201 NotInitialized
+ * @desc The MotorDriver was used before it was properly initialized.
+ * @fix This is likely a bug in the firmware. If you are a developer, ensure that the MotorDriver is initialized before use. If you are a user, please report this issue to the developers.
+ */
+class ErrorEventNotInitialized : public Error::ErrorEventBuilder
+{
+public:
+    ErrorEventNotInitialized() :
+        ErrorEventBuilder(Error::ModuleID::MotorDriver, SubmoduleID::Runtime, CodeID::NotInitialized, Error::ErrorSeverity::Trace)
+    {
+    }
+};
+
+/** <API_REF>
+ * @error 0x07020301 InvalidMotorID
+ * @desc An invalid motor channel identifier was provided to the MotorDriver.
+ * @fix This is likely a bug in the firmware or a wrong configuration. Check the code and config files and ensure that valid motor channel identifiers are being used for all motors.
+ * @payload id uint8 The invalid motor channel identifier.
+ */
+class ErrorEventInvalidMotorID : public Error::ErrorEventBuilder
+{
+public:
+    ErrorEventInvalidMotorID(uint8_t id) :
+        ErrorEventBuilder(Error::ModuleID::MotorDriver, SubmoduleID::Runtime, CodeID::InvalidMotorID, Error::ErrorSeverity::Trace)
+    {
+        appendPayload(id);
+    }
+};
+
+/** <API_REF>
+ * @error 0x07020401 InvalidDutyCycle
+ * @desc An impossible duty cycle value was provided to the MotorDriver.
+ * @fix This is likely a bug in the firmware or a wrong configuration. Check the code and config files and ensure that valid duty cycle values are being used for all motors.
+ * @payload duty_cycle float32 The invalid requested duty cycle.
+ */
+class ErrorEventInvalidDutyCycle : public Error::ErrorEventBuilder
+{
+public:
+    ErrorEventInvalidDutyCycle(float duty_cycle) :
+        ErrorEventBuilder(Error::ModuleID::MotorDriver, SubmoduleID::Runtime, CodeID::InvalidDutyCycle, Error::ErrorSeverity::Trace)
+    {
+        appendPayload(duty_cycle);
     }
 };
 

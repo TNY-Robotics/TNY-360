@@ -1,6 +1,7 @@
 #include "audio/SoundFileProvider.hpp"
 #include "common/LittleFS.hpp"
 #include "common/Log.hpp"
+#include "audio/Speaker.Error.hpp"
 #include <cstring>
 #include <cstdlib>
 #include <algorithm>
@@ -39,18 +40,21 @@ Status SoundFileProvider::loadFromFile(const char* filepath)
     if (Status err = LittleFS::Init(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to initialize LittleFS: %d", static_cast<int>(err));
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventSoundFilesystemInitFailed(static_cast<int32_t>(err)));
         return err;
     }
 
     if (Status err = LittleFS::GetFileSize(filepath, content_size); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to get size of file '%s': %d", filepath, static_cast<int>(err));
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventSoundFileSizeFailed(static_cast<int32_t>(err)));
         return err;
     }
 
     if (content_size < 44)
     {
         LOG_ERROR(TAG, "File '%s' too small to be a valid WAV audio file (%u bytes)", filepath, content_size);
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventInvalidWavFile(static_cast<int32_t>(content_size)));
         cleanup();
         return Status::InvalidArgs;
     }
@@ -59,6 +63,7 @@ Status SoundFileProvider::loadFromFile(const char* filepath)
     if (file_content == nullptr)
     {
         LOG_ERROR(TAG, "Memory allocation failed for '%s' (%u bytes)", filepath, content_size);
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventSoundBufferAllocationFailed(static_cast<int32_t>(content_size)));
         cleanup();
         return Status::NoMemory;
     }
@@ -67,6 +72,7 @@ Status SoundFileProvider::loadFromFile(const char* filepath)
     if (Status err = LittleFS::ReadFile(filepath, file_content, content_size, bytes_read); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to read WAV file '%s': %d", filepath, static_cast<int>(err));
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventSoundFileReadFailed(static_cast<int32_t>(err)));
         cleanup();
         return err;
     }
@@ -85,6 +91,7 @@ Status SoundFileProvider::loadFromFile(const char* filepath)
     if (read_position == 0 || read_position >= content_size)
     {
         LOG_WARNING(TAG, "No 'data' chunk found in '%s'. Falling back to offset 44.", filepath);
+        Error::RegisterErrorEvent(SpeakerErrors::ErrorEventDataChunkMissing());
         read_position = 44;
     }
 

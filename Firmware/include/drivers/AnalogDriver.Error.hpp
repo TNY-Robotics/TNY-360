@@ -21,6 +21,7 @@ enum class CodeID : uint8_t
     ADCReadFailed = 0x01,
     ConversionFailed = 0x02,
     GPIOSelectFailed = 0x03,
+    InvalidChannel = 0x04,
 
     // Cleanup
     OneshotDeleteFailed = 0x01,
@@ -136,6 +137,22 @@ public:
         ErrorEventBuilder(Error::ModuleID::ADC, SubmoduleID::Runtime, CodeID::GPIOSelectFailed, Error::ErrorSeverity::Trace)
     {
         appendPayload(err);
+    }
+};
+
+/** <API_REF>
+ * @error 0x11020401 InvalidChannel
+ * @desc Indicates that an invalid ADC channel was specified to the AnalogDriver.
+ * @fix This is likely a bug in the firmware or a wrong configuration. Check the code and ensure that valid ADC channels are being set for all motors and sensors.
+ * @payload channel uint8 The invalid ADC channel identifier.
+ */
+class ErrorEventInvalidChannel : public Error::ErrorEventBuilder
+{
+public:
+    ErrorEventInvalidChannel(uint8_t channel) :
+        ErrorEventBuilder(Error::ModuleID::ADC, SubmoduleID::Runtime, CodeID::InvalidChannel, Error::ErrorSeverity::Trace)
+    {
+        appendPayload(channel);
     }
 };
 

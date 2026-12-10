@@ -1,4 +1,5 @@
 #include "network/DNSServer.hpp"
+#include "network/Network.Error.hpp"
 #include "common/Log.hpp"
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -73,6 +74,7 @@ void DNSServer::__dns_server_task(void* parameter)
     socket_handle = socket(AF_INET, SOCK_DGRAM, 0);
     if (socket_handle < 0) {
         LOG_ERROR(TAG, "Failed to create socket");
+        Error::RegisterErrorEvent(NetworkErrors::ErrorEventDNSSocketCreateFailed(0));
         vTaskDelete(nullptr);
         return;
     }
@@ -91,6 +93,7 @@ void DNSServer::__dns_server_task(void* parameter)
     
     if (bind(socket_handle, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0) {
         LOG_ERROR(TAG, "Failed to bind socket");
+        Error::RegisterErrorEvent(NetworkErrors::ErrorEventDNSSocketBindFailed(0));
         close(socket_handle);
         socket_handle = -1;
         vTaskDelete(nullptr);
@@ -136,6 +139,7 @@ Status DNSServer::init()
     if (xTaskCreatePinnedToCore(server_task, "dns_server", 4096, this, 5, &task_handle, CORE_BRAIN) != pdPASS)
     {
         LOG_ERROR(TAG, "Failed to create DNS server task");
+        Error::RegisterErrorEvent(NetworkErrors::ErrorEventDNSCallbackTaskCreateFailed(0));
         return Status::Failure;
     }
 

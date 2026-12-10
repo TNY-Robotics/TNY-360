@@ -4,6 +4,7 @@
 #include "esp_https_ota.h"
 #include "esp_ota_ops.h"
 #include "common/Log.hpp"
+#include "network/Update.Error.hpp"
 #include "common/config.hpp"
 #include "ArduinoJson.hpp"
 
@@ -56,6 +57,7 @@ bool UpdateManager::isUpdatePending()
     if (esp_err_t err = esp_ota_get_state_partition(running_partition, &ota_state); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Failed to get OTA state for running partition");
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventOtaStateReadFailed(err));
         return false;
     }
     return ota_state == ESP_OTA_IMG_PENDING_VERIFY;
@@ -75,6 +77,7 @@ Status UpdateManager::checkForUpdate()
     if (ret != pdPASS)
     {
         LOG_ERROR(TAG, "Failed to create update task");
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventTaskCreateFailed(ret));
         return ::Status::Failure;
     }
     return ::Status::Ok;
@@ -89,6 +92,7 @@ Status UpdateManager::startUpdate()
         if (self->download_firmware() != ::Status::Ok)
         {
             LOG_ERROR(TAG, "Firmware update failed, aborting update process");
+            Error::RegisterErrorEvent(UpdateErrors::ErrorEventFirmwareUpdateAborted(static_cast<int32_t>(::Status::Failure)));
             self->status = Status::ErrorFirmwareUpdateFailed;
             vTaskDelete(nullptr);
             return;
@@ -97,6 +101,7 @@ Status UpdateManager::startUpdate()
         if (self->download_filesystem() != ::Status::Ok)
         {
             LOG_ERROR(TAG, "Filesystem update failed, aborting update process");
+            Error::RegisterErrorEvent(UpdateErrors::ErrorEventFilesystemUpdateAborted(static_cast<int32_t>(::Status::Failure)));
             self->status = Status::ErrorFilesystemUpdateFailed;
             vTaskDelete(nullptr);
             return;
@@ -113,6 +118,7 @@ Status UpdateManager::startUpdate()
     if (ret != pdPASS)
     {
         LOG_ERROR(TAG, "Failed to create update task");
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventTaskCreateFailed(ret));
         return ::Status::Failure;
     }
     return ::Status::Ok;
@@ -123,6 +129,7 @@ Status UpdateManager::continueUpdate()
     if (!isUpdatePending())
     {
         LOG_ERROR(TAG, "No update is pending, cannot continue update process");
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventUpdateNotPending(0));
         return ::Status::InvalidState;
     }
 
@@ -130,6 +137,7 @@ Status UpdateManager::continueUpdate()
     if (::Status err = verify_firmware(); err != ::Status::Ok)
     {
         LOG_ERROR(TAG, "Firmware verification failed after update");
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventFirmwareVerifyFailed(static_cast<int32_t>(err)));
         esp_ota_mark_app_invalid_rollback_and_reboot();
         return err;
     }
@@ -139,6 +147,7 @@ Status UpdateManager::continueUpdate()
     if (esp_err_t err = esp_ota_mark_app_valid_cancel_rollback(); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Failed to mark updated firmware as valid: %d", err);
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventMarkValidFailed(err));
         return ::Status::Failure;
     }
     return ::Status::Ok;
@@ -164,6 +173,7 @@ Status UpdateManager::check_update()
     if (esp_err_t err = esp_http_client_open(client, 0); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Failed to connect to API: %d", err);
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventApiConnectFailed(err));
         status = Status::ErrorUnreachable;
         return ::Status::Failure;
     }
@@ -175,6 +185,7 @@ Status UpdateManager::check_update()
     if (read_len <= 0)
     {
         LOG_ERROR(TAG, "Failed to read response from API");
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventApiReadFailed(read_len));
         status = Status::ErrorEmptyResponse;
         return ::Status::Unknown;
     }
@@ -186,6 +197,7 @@ Status UpdateManager::check_update()
     if (err != ArduinoJson::DeserializationError::Ok)
     {
         LOG_ERROR(TAG, "Failed to parse JSON response: %s", err.c_str());
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventJsonParseFailed(static_cast<int32_t>(err.code())));
         status = Status::ErrorInvalidJson;
         return ::Status::InvalidState;
     }
@@ -197,6 +209,7 @@ Status UpdateManager::check_update()
     if (!ver || !fw_url || !fs_url)
     {
         LOG_ERROR(TAG, "API response is missing required fields");
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventApiFieldsMissing(0));
         status = Status::ErrorInvalidJson;
         return ::Status::Unknown;
     }
@@ -235,6 +248,7 @@ Status UpdateManager::download_firmware()
     if (firmware_download_url.empty())
     {
         LOG_ERROR(TAG, "Firmware download URL is empty");
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventFirmwareDownloadUrlMissing(0));
         return ::Status::InvalidState;
     }
 
@@ -257,6 +271,7 @@ Status UpdateManager::download_firmware()
     if (err != ESP_OK)
     {
         LOG_ERROR(TAG, "ESP HTTPS OTA Begin failed: %d", err);
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventOtaBeginFailed(err));
         status = Status::ErrorFirmwareUpdateFailed;
         return ::Status::Failure;
     }
@@ -286,6 +301,7 @@ Status UpdateManager::download_firmware()
     if (esp_https_ota_is_complete_data_received(https_ota_handle) != true)
     {
         LOG_ERROR(TAG, "Complete data was not received.");
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventIncompleteDataReceived(0));
         esp_https_ota_abort(https_ota_handle); // Cancel OTA session and free resources
         status = Status::ErrorFirmwareUpdateFailed;
         return ::Status::Failure;
@@ -296,8 +312,10 @@ Status UpdateManager::download_firmware()
     if (err != ESP_OK)
     {
         LOG_ERROR(TAG, "Firmware update finish failed: %d", err);
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventOtaFinishFailed(err));
         if (err == ESP_ERR_OTA_VALIDATE_FAILED) {
             LOG_ERROR(TAG, "Image validation failed, image is corrupted.");
+            Error::RegisterErrorEvent(UpdateErrors::ErrorEventImageValidationFailed(err));
         }
         status = Status::ErrorFirmwareUpdateFailed;
         return ::Status::Failure;
@@ -314,6 +332,7 @@ Status UpdateManager::download_filesystem()
     if (filesystem_download_url.empty())
     {
         LOG_ERROR(TAG, "Filesystem download URL is empty");
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventFilesystemDownloadUrlMissing(0));
         return ::Status::InvalidState;
     }
 
@@ -326,6 +345,7 @@ Status UpdateManager::download_filesystem()
     const esp_partition_t *part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "storage");
     if (!part) {
         LOG_ERROR(TAG, "Failed to find storage partition.");
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventStoragePartitionMissing(0));
         status = Status::ErrorPartitionNotFound;
         return ::Status::Failure; 
     }
@@ -340,6 +360,7 @@ Status UpdateManager::download_filesystem()
     esp_http_client_handle_t client = esp_http_client_init(&config);
     if (!client) {
         LOG_ERROR(TAG, "Failed to initialize HTTP client.");
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventHttpClientInitFailed(0));
         status = Status::ErrorHTTPClient;
         return ::Status::Failure;
     }
@@ -354,6 +375,7 @@ Status UpdateManager::download_filesystem()
     // 3. Open Connection & Fetch Headers
     if (esp_err_t err = esp_http_client_open(client, 0); err != ESP_OK) {
         LOG_ERROR(TAG, "Failed to open HTTP connection: %d", err);
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventHttpOpenFailed(err));
         status = Status::ErrorUnreachable;
         return ::Status::Failure;
     }
@@ -361,6 +383,7 @@ Status UpdateManager::download_filesystem()
     int content_len = esp_http_client_fetch_headers(client);
     if (content_len <= 0) {
         LOG_ERROR(TAG, "Invalid content length from server: %d", content_len);
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventContentLengthInvalid(content_len));
         status = Status::ErrorEmptyResponse;
         return ::Status::Failure;
     }
@@ -368,6 +391,7 @@ Status UpdateManager::download_filesystem()
     // 4. Verify Size constraints
     if (content_len > part->size) {
         LOG_ERROR(TAG, "Update size (%d) exceeds partition size (%d).", content_len, part->size);
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventPartitionCapacityExceeded(content_len));
         status = Status::ErrorOutOfBounds;
         return ::Status::InvalidState;
     }
@@ -376,6 +400,7 @@ Status UpdateManager::download_filesystem()
     LOG_INFO(TAG, "Erasing storage partition (size: %d bytes)...", part->size);
     if (esp_err_t err = esp_partition_erase_range(part, 0, part->size); err != ESP_OK) {
         LOG_ERROR(TAG, "Failed to erase storage partition: %d", err);
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventPartitionEraseFailed(err));
         status = Status::ErrorEraseStorage;
         return ::Status::Failure;
     }
@@ -393,16 +418,19 @@ Status UpdateManager::download_filesystem()
         
         if (read_len < 0) {
             LOG_ERROR(TAG, "Error reading from HTTP stream.");
+            Error::RegisterErrorEvent(UpdateErrors::ErrorEventHttpReadFailed(read_len));
             status = Status::ErrorFilesystemUpdateFailed;
             return ::Status::Failure;
         } else if (read_len == 0) {
             LOG_WARNING(TAG, "Connection closed prematurely by server.");
+            Error::RegisterErrorEvent(UpdateErrors::ErrorEventPrematureConnectionClose(static_cast<int32_t>(total_read)));
             break; 
         }
 
         write_err = esp_partition_write(part, total_read, buffer, read_len);
         if (write_err != ESP_OK) {
             LOG_ERROR(TAG, "Failed to write to partition at offset %d: %d", total_read, write_err);
+            Error::RegisterErrorEvent(UpdateErrors::ErrorEventPartitionWriteFailed(write_err));
             status = Status::ErrorFilesystemUpdateFailed;
             return ::Status::Failure;
         }
@@ -414,6 +442,7 @@ Status UpdateManager::download_filesystem()
     // 7. Final Validation
     if (total_read != content_len || write_err != ESP_OK) {
         LOG_ERROR(TAG, "Filesystem update incomplete. Expected %d, got %d bytes.", content_len, total_read);
+        Error::RegisterErrorEvent(UpdateErrors::ErrorEventFilesystemIncomplete(static_cast<int32_t>(total_read)));
         status = Status::ErrorFilesystemUpdateFailed;
         return ::Status::Failure;
     }

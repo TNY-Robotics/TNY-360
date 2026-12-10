@@ -16,5 +16,6 @@ Microphone* Microphone::Create()
         return new MicrophoneI2S();
     }
     
+    // TODO : Register error event for unsupported Microphone type
     return nullptr;
 }

@@ -3,6 +3,9 @@
 #include "audio/Speaker.hpp"
 #include "audio/SynthProvider.hpp"
 #include "common/Log.hpp"
+#include "audio/Speaker.Error.hpp"
+#include "audio/Microphone.Error.hpp"
+#include "audio/Audio.Error.hpp"
 
 AudioManager::AudioManager()
 {
@@ -23,6 +26,7 @@ Status AudioManager::init()
     else
     {
         LOG_INFO(TAG, "Speaker creation returned null. Disabling audio output.");
+        Error::RegisterErrorEvent(AudioErrors::ErrorEventSpeakerFactoryUnavailable());
     }
     
     if (Status err = mixer.init(speaker); err != Status::Ok)
@@ -44,6 +48,7 @@ Status AudioManager::init()
     else
     {
         LOG_INFO(TAG, "Microphone creation returned null. Disabling audio input.");
+        Error::RegisterErrorEvent(AudioErrors::ErrorEventMicrophoneFactoryUnavailable());
     }
 
     return Status::Ok;

@@ -8,6 +8,7 @@ namespace LED
     enum class SubmoduleID : uint8_t
     {
         Initialization = 0x01,
+        Runtime = 0x02,
     };
 
     enum class CodeID : uint8_t
@@ -78,6 +79,27 @@ namespace LED
     public:
         ErrorEventTaskInit(BaseType_t err) :
             ErrorEventBuilder(Error::ModuleID::LED, SubmoduleID::Initialization, CodeID::TaskInit, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(err);
+        }
+    };
+
+    enum class RuntimeCodeID : uint8_t
+    {
+        TransmitFailed = 0x01,
+    };
+
+    /** <API_REF>
+     * @error 0x14020101 TransmitFailed
+     * @desc The RMT transmission of the LED strip data failed.
+     * @fix This is likely a bug in the firmware, a chip-specific issue, or a wrong configuration (wrong RMT pins or RMT mode in LED configuration). Check the below error for more information.
+     * @payload err uint32 The error returned by the RMT transmission operation.
+     */
+    class ErrorEventTransmitFailed : public Error::ErrorEventBuilder
+    {
+    public:
+        ErrorEventTransmitFailed(esp_err_t err) :
+            ErrorEventBuilder(Error::ModuleID::LED, SubmoduleID::Runtime, RuntimeCodeID::TransmitFailed, Error::ErrorSeverity::Trace)
         {
             appendPayload(err);
         }

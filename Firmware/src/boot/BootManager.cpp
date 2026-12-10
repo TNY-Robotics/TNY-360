@@ -1,4 +1,5 @@
 #include "boot/BootManager.hpp"
+#include "System.Error.hpp"
 #include "settings/Settings.hpp"
 #include "common/Log.hpp"
 #include "common/NVS.hpp"
@@ -12,7 +13,7 @@ namespace BootManager
         // Init NVS to check for flags
         if (Status err = NVS::Init(); err != Status::Ok)
         {
-            LOG_ERROR(TAG, "Error initializing NVS : %s", StatusToString(err));
+            // Error already logged in NVS::Init(), no need to log again here
             return true; // block robot from booting as normal
         }
 
@@ -20,6 +21,7 @@ namespace BootManager
         if (Status err = Settings::Init(); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to initialize Settings module : %s", StatusToString(err));
+            Error::RegisterErrorEvent(System::ErrorEventSettingsInitializationFailed(static_cast<int32_t>(err)));
             return true; // block robot from booting as normal
         }
 

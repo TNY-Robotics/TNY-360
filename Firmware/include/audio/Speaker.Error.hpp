@@ -2,118 +2,273 @@
 #include "common/Error.hpp"
 #include "esp_err.h"
 
-enum class SubmoduleID : uint8_t
+namespace SpeakerErrors
 {
-    SoundMixer = 0x01,
-    Speaker = 0x02,
-};
-
-enum class CodeID : uint8_t
-{
-    // SoundMixer
-    CreateTaskFailed = 0x01,
-
-    // Speaker
-    CreateI2SFailed = 0x01,
-    InitPDMFailed = 0x02,
-    EnableI2SFailed = 0x03,
-
-    DisableI2SFailed = 0x04,
-    DeleteI2SFailed = 0x05,
-};
-
-/** <API_REF>
- * @error 0x0E010101 CreateTaskFailed
- * @desc The SoundMixer background task could not be created. 
- * @fix Ensure that there are sufficient resources available to create the task (stack size, heap memory, etc.)
- * @payload err uint32 The FreeRTOS error code returned by the task creation function.
- */
-class ErrorEventCreateTaskFailed : public Error::ErrorEventBuilder
-{
-public:
-    ErrorEventCreateTaskFailed(esp_err_t err) :
-        ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::SoundMixer, CodeID::CreateTaskFailed, Error::ErrorSeverity::Trace)
+    enum class SubmoduleID : uint8_t
     {
-        appendPayload(err);
-    }
-};
+        Initialization = 0x01,
+        Runtime = 0x02,
+        Cleanup = 0x03,
+    };
 
-/** <API_REF>
- * @error 0x0E020101 CreateI2SFailed
- * @desc The Speaker I2S channel could not be created.
- * @fix Ensure that there are sufficient resources available to create the channel (DMA buffers, etc.)
- * @payload err uint32 The ESP-IDF error code returned by the channel creation function.
- */
-class ErrorEventCreateI2SFailed : public Error::ErrorEventBuilder
-{
-public:
-    ErrorEventCreateI2SFailed(esp_err_t err) :
-        ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Speaker, CodeID::CreateI2SFailed, Error::ErrorSeverity::Trace)
+    enum class InitializationCodeID : uint8_t
     {
-        appendPayload(err);
-    }
-};
+        I2SChannelCreateFailed = 0x01,
+        ModeInitFailed = 0x02,
+        ChannelEnableFailed = 0x03,
+        MixerTaskCreateFailed = 0x04,
+    };
 
-/** <API_REF>
- * @error 0x0E020102 InitPDMFailed
- * @desc The Speaker PDM TX mode could not be initialized.
- * @fix Ensure that the I2S channel is properly configured and that there are sufficient resources available to initialize PDM TX mode.
- * @payload err uint32 The ESP-IDF error code returned by the PDM TX initialization function.
- */
-class ErrorEventInitPDMFailed : public Error::ErrorEventBuilder
-{
-public:
-    ErrorEventInitPDMFailed(esp_err_t err) :
-        ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Speaker, CodeID::InitPDMFailed, Error::ErrorSeverity::Trace)
+    enum class RuntimeCodeID : uint8_t
     {
-        appendPayload(err);
-    }
-};
+        ProviderSlotUnavailable = 0x01,
+        SoundFilesystemInitFailed = 0x02,
+        SoundFileSizeFailed = 0x03,
+        InvalidWavFile = 0x04,
+        SoundBufferAllocationFailed = 0x05,
+        SoundFileReadFailed = 0x06,
+        DataChunkMissing = 0x07,
+        ChannelNotInitialized = 0x08,
+        SampleWriteFailed = 0x09,
+    };
 
-/** <API_REF>
- * @error 0x0E020103 EnableI2SFailed
- * @desc The Speaker I2S channel could not be enabled.
- * @fix Ensure that the I2S channel is properly configured and that there are sufficient resources available to enable the channel.
- * @payload err uint32 The ESP-IDF error code returned by the channel enable function.
- */
-class ErrorEventEnableI2SFailed : public Error::ErrorEventBuilder
-{
-public:
-    ErrorEventEnableI2SFailed(esp_err_t err) :
-        ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Speaker, CodeID::EnableI2SFailed, Error::ErrorSeverity::Trace)
+    enum class CleanupCodeID : uint8_t
     {
-        appendPayload(err);
-    }
-};
+        ChannelDisableFailed = 0x01,
+        ChannelDeleteFailed = 0x02,
+    };
 
-/** <API_REF>
- * @error 0x0E020104 DisableI2SFailed
- * @desc The Speaker I2S channel could not be disabled.
- * @fix Ensure that the I2S channel is properly configured and that there are sufficient resources available to disable the channel.
- * @payload err uint32 The ESP-IDF error code returned by the channel disable function.
- */
-class ErrorEventDisableI2SFailed : public Error::ErrorEventBuilder
-{
-public:
-    ErrorEventDisableI2SFailed(esp_err_t err) :
-        ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Speaker, CodeID::DisableI2SFailed, Error::ErrorSeverity::Trace)
+    /** <API_REF>
+     * @error 0x0E010101 I2SChannelCreateFailed
+     * @desc The speaker I2S channel could not be created.
+     * @fix This is likely a bug in the firmware, a chip-specific issue, or a wrong configuration (wrong I2S pins or I2S mode). Check the below error for more information.
+     * @payload err uint32 The ESP-IDF error code from channel creation.
+     */
+    class ErrorEventI2SChannelCreateFailed : public Error::ErrorEventBuilder
     {
-        appendPayload(err);
-    }
-};
+    public:
+        explicit ErrorEventI2SChannelCreateFailed(esp_err_t err) :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Initialization, InitializationCodeID::I2SChannelCreateFailed, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(err);
+        }
+    };
 
-/** <API_REF>
- * @error 0x0E020105 DeleteI2SFailed
- * @desc The Speaker I2S channel could not be deleted.
- * @fix Ensure that the I2S channel is properly configured and that there are sufficient resources available to delete the channel.
- * @payload err uint32 The ESP-IDF error code returned by the channel delete function.
- */
-class ErrorEventDeleteI2SFailed : public Error::ErrorEventBuilder
-{
-public:
-    ErrorEventDeleteI2SFailed(esp_err_t err) :
-        ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Speaker, CodeID::DeleteI2SFailed, Error::ErrorSeverity::Trace)
+    /** <API_REF>
+     * @error 0x0E010201 ModeInitFailed
+     * @desc The configured speaker I2S mode could not be initialized.
+     * @fix This is likely a bug in the firmware, a chip-specific issue, or a wrong configuration (wrong I2S pins or I2S mode). Check the below error for more information.
+     * @payload err uint32 The ESP-IDF error code from mode initialization.
+     */
+    class ErrorEventModeInitFailed : public Error::ErrorEventBuilder
     {
-        appendPayload(err);
-    }
-};
+    public:
+        explicit ErrorEventModeInitFailed(esp_err_t err) :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Initialization, InitializationCodeID::ModeInitFailed, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(err);
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x0E010301 ChannelEnableFailed
+     * @desc The speaker I2S channel could not be enabled.
+     * @fix This is likely a bug in the firmware, a chip-specific issue, or a wrong configuration (wrong I2S pins or I2S mode). Check the below error for more information.
+     * @payload err uint32 The ESP-IDF error code from channel enable.
+     */
+    class ErrorEventChannelEnableFailed : public Error::ErrorEventBuilder
+    {
+    public:
+        explicit ErrorEventChannelEnableFailed(esp_err_t err) :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Initialization, InitializationCodeID::ChannelEnableFailed, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(err);
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x0E010401 MixerTaskCreateFailed
+     * @desc The SoundMixer background task could not be created.
+     * @fix This is likely a bug in the firmware, or a chip-specific issue. Check the below error for more information.
+     * @payload err int32 The FreeRTOS task-creation result.
+     */
+    class ErrorEventMixerTaskCreateFailed : public Error::ErrorEventBuilder
+    {
+    public:
+        explicit ErrorEventMixerTaskCreateFailed(int32_t err) :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Initialization, InitializationCodeID::MixerTaskCreateFailed, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(err);
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x0E030101 ChannelDisableFailed
+     * @desc The speaker I2S channel could not be disabled during cleanup.
+     * @fix This is likely a bug in the firmware, or a chip-specific issue. Check the below error for more information.
+     * @payload err uint32 The ESP-IDF error code from channel disable.
+     */
+    class ErrorEventChannelDisableFailed : public Error::ErrorEventBuilder
+    {
+    public:
+        explicit ErrorEventChannelDisableFailed(esp_err_t err) :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Cleanup, CleanupCodeID::ChannelDisableFailed, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(err);
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x0E030201 ChannelDeleteFailed
+     * @desc The speaker I2S channel could not be deleted during cleanup.
+     * @fix This is likely a bug in the firmware, or a chip-specific issue. Check the below error for more information.
+     * @payload err uint32 The ESP-IDF error code from channel deletion.
+     */
+    class ErrorEventChannelDeleteFailed : public Error::ErrorEventBuilder
+    {
+    public:
+        explicit ErrorEventChannelDeleteFailed(esp_err_t err) :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Cleanup, CleanupCodeID::ChannelDeleteFailed, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(err);
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x0E020101 ProviderSlotUnavailable
+     * @desc No SoundMixer provider slot was available for the requested audio source.
+     * @fix This is likely a bug in the firmware. If you are using multiple audio sources, ensure that the number of sources does not exceed the maximum number of provider slots.
+     */
+    class ErrorEventProviderSlotUnavailable : public Error::ErrorEventBuilder
+    {
+    public:
+        ErrorEventProviderSlotUnavailable() :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Runtime, RuntimeCodeID::ProviderSlotUnavailable, Error::ErrorSeverity::Trace)
+        {
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x0E020201 SoundFilesystemInitFailed
+     * @desc The filesystem could not be initialized before loading a sound file.
+     * @fix This is likely a bug in the firmware, or a chip-specific issue. Check the below error for more information.
+     * @payload status int32 The filesystem initialization status.
+     */
+    class ErrorEventSoundFilesystemInitFailed : public Error::ErrorEventBuilder
+    {
+    public:
+        explicit ErrorEventSoundFilesystemInitFailed(int32_t status) :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Runtime, RuntimeCodeID::SoundFilesystemInitFailed, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(status);
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x0E020301 SoundFileSizeFailed
+     * @desc The size of the requested sound file could not be read.
+     * @fix This is likely a bug in the firmware, or a chip-specific issue. Check the below error for more information.
+     * @payload status int32 The file-size lookup status.
+     */
+    class ErrorEventSoundFileSizeFailed : public Error::ErrorEventBuilder
+    {
+    public:
+        explicit ErrorEventSoundFileSizeFailed(int32_t status) :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Runtime, RuntimeCodeID::SoundFileSizeFailed, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(status);
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x0E020401 InvalidWavFile
+     * @desc The requested file is too small to contain a valid WAV header.
+     * @fix Double check the sound file to ensure it is a valid WAV file and that it is not corrupted. If the file is valid, this is likely a bug in the firmware, or a corrupted filesystem.
+     * @payload size int32 The size of the invalid file in bytes.
+     */
+    class ErrorEventInvalidWavFile : public Error::ErrorEventBuilder
+    {
+    public:
+        explicit ErrorEventInvalidWavFile(int32_t size) :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Runtime, RuntimeCodeID::InvalidWavFile, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(size);
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x0E020501 SoundBufferAllocationFailed
+     * @desc Memory for the sound file buffer could not be allocated.
+     * @fix This is likely a bug in the firmware, or a chip-specific issue. Check the below error for more information.
+     * @payload size int32 The requested buffer size in bytes.
+     */
+    class ErrorEventSoundBufferAllocationFailed : public Error::ErrorEventBuilder
+    {
+    public:
+        explicit ErrorEventSoundBufferAllocationFailed(int32_t size) :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Runtime, RuntimeCodeID::SoundBufferAllocationFailed, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(size);
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x0E020601 SoundFileReadFailed
+     * @desc The requested WAV sound file could not be read.
+     * @fix This is likely a bug in the firmware, or a corrupted filesystem. Check the below error for more information.
+     * @payload status int32 The file read status.
+     */
+    class ErrorEventSoundFileReadFailed : public Error::ErrorEventBuilder
+    {
+    public:
+        explicit ErrorEventSoundFileReadFailed(int32_t status) :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Runtime, RuntimeCodeID::SoundFileReadFailed, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(status);
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x0E020701 DataChunkMissing
+     * @desc The WAV file does not contain a data chunk; playback will use the fallback offset.
+     * @fix Double check the sound file to ensure it is a valid WAV file and that it is not corrupted. If the file is valid, this is likely a bug in the firmware, or a corrupted filesystem.
+     */
+    class ErrorEventDataChunkMissing : public Error::ErrorEventBuilder
+    {
+    public:
+        ErrorEventDataChunkMissing() :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Runtime, RuntimeCodeID::DataChunkMissing, Error::ErrorSeverity::Trace)
+        {
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x0E020801 ChannelNotInitialized
+     * @desc Samples were submitted before the speaker I2S channel was initialized.
+     * @fix This is likely a bug in the firmware. If you are a developer, check that the speaker channel is initialized before submitting samples. If you are a user, please report this issue.
+     */
+    class ErrorEventChannelNotInitialized : public Error::ErrorEventBuilder
+    {
+    public:
+        ErrorEventChannelNotInitialized() :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Runtime, RuntimeCodeID::ChannelNotInitialized, Error::ErrorSeverity::Trace)
+        {
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x0E020901 SampleWriteFailed
+     * @desc The speaker I2S channel could not write the submitted samples.
+     * @fix This is likely a bug in the firmware, or a chip-specific issue. Check the below error for more information.
+     * @payload status int32 The I2S write status.
+     */
+    class ErrorEventSampleWriteFailed : public Error::ErrorEventBuilder
+    {
+    public:
+        explicit ErrorEventSampleWriteFailed(int32_t status) :
+            ErrorEventBuilder(Error::ModuleID::Speaker, SubmoduleID::Runtime, RuntimeCodeID::SampleWriteFailed, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(status);
+        }
+    };
+}

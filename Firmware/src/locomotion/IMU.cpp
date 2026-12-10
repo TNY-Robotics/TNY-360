@@ -18,6 +18,8 @@ IMU* IMU::Create()
     {
         return new IMULSM();
     }
+
+    // TODO : Register error event for unsupported IMU type
     return nullptr;
 }
 

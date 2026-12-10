@@ -1,4 +1,5 @@
 #include "locomotion/IMU.hpp"
+#include "locomotion/IMU.Error.hpp"
 #include "common/Log.hpp"
 #include "common/analysis/RunningStats.hpp"
 
@@ -85,9 +86,11 @@ Status IMU::calibration_sequence()
         }
 
         LOG_WARNING(TAG, "Detected movement (std_dev gyro=[%.3f, %.3f, %.3f], accel=[%.3f, %.3f, %.3f], norm=%.2f). Trying again...", gx.std_dev(), gy.std_dev(), gz.std_dev(), ax.std_dev(), ay.std_dev(), az.std_dev(), norm_accel);
+        Error::RegisterErrorEvent(IMUErrors::ErrorEventMovementDetected(norm_accel));
     }
 
     LOG_ERROR(TAG, "Calibration Failed, robot is not stationary.");
+    Error::RegisterErrorEvent(IMUErrors::ErrorEventRobotNotStationary());
     calibrationState = CalibrationState::ERROR;
     return Status::Failure;
 }
