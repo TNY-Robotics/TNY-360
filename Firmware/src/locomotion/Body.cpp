@@ -43,8 +43,8 @@ Status Body::init()
         Settings::GetConfig().body.leg_fr.has_y_inverted
     );
     // Create the ears
-    ear_r = Joint(Joint::Id::EarRight, Settings::GetConfig().body.ear_r);
     ear_l = Joint(Joint::Id::EarLeft, Settings::GetConfig().body.ear_l);
+    ear_r = Joint(Joint::Id::EarRight, Settings::GetConfig().body.ear_r);
 
     // Initialize the legs
     for (size_t i = 0; i < static_cast<size_t>(Leg::Id::Count); i++)

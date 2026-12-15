@@ -62,14 +62,14 @@ public:
 
     /**
      * @brief Estimate the joint state.
-     * @note This method should not be called manually, it is called internally in the control loop.
+     * @note This method should not be called manually, it should only be called in the control loop / provider context.
      * @return Error code indicating success or failure.
      */
     Status estimateState(float dt);
 
     /**
      * @brief Apply a new command to the joint.
-     * @note This method should not be called manually, it is called internally in the control loop.
+     * @note This method should not be called manually, it should only be called in the control loop / provider context.
      * @return Error code indicating success or failure.
      */
     Status applyCommand(float joint_angle_rad, float dt);
@@ -77,8 +77,6 @@ public:
     /**
      * @brief Enable the joint (motor).
      * @return Error code indicating success or failure.
-     * @note If no feedback is available (`getConfig().has_feedback == false`), the joint will only be enabled
-     * on the next call to `applyCommand` with a valid target angle.
      */
     Status enable();
 
@@ -130,10 +128,11 @@ private:
     MotorController motor_controller;
     
     bool enabled;
-    float feedback_angle_rad;
-    float model_angle_rad;
-    float filtered_angle_rad;
-    float target_angle_rad;
+    float feedback_angle_rad = 0.f;
+    float filtered_angle_rad = 0.f;
+    float target_angle_rad = 0.f;
+    float model_angle_rad = 0.f;
+    float model_velocity_rad_s = 0.f;
 
     Status set_motor_position(const float& position);
     Status get_motor_position(float &result) const;

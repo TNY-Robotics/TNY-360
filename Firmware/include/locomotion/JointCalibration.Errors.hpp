@@ -213,14 +213,16 @@ public:
  * @error 0x08010301 DefaultCalibrationUsed
  * @desc Stored joint calibration could not be loaded and the default calibration is used.
  * @fix This is probably a firmware bug, or a chip-specific issue. Try running the calibration again to see if the issue persists.
- * @payload status float32 The status value returned by the calibration load.
+ * @payload jointId uint8 The id of the joint where the error happened
+ * @payload status uint8 The status value returned by the calibration load.
  */
 class ErrorEventDefaultCalibrationUsed : public Error::ErrorEventBuilder
 {
 public:
-    explicit ErrorEventDefaultCalibrationUsed(float status) :
+    explicit ErrorEventDefaultCalibrationUsed(uint8_t jointId, uint8_t status) :
         ErrorEventBuilder(Error::ModuleID::MotorController, JointCalibrationSubmoduleID::Preparation, JointCalibrationPreparationCodeID::DefaultCalibrationUsed, Error::ErrorSeverity::Trace)
     {
+        appendPayload(jointId);
         appendPayload(status);
     }
 };
