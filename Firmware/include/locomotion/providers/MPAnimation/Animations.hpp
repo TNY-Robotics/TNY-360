@@ -5,7 +5,7 @@ namespace Animations
 {
     AnimationSequence StandUp = {
         .frames = {
-            {1.0f, BodyJointState{ .leg_joints = {
+            {2.0f, BodyJointState{ .leg_joints = {
                 { DEG_TO_RAD(  45), DEG_TO_RAD(- 60), DEG_TO_RAD( 150) },
                 { DEG_TO_RAD(  45), DEG_TO_RAD(- 60), DEG_TO_RAD( 150) },
                 { DEG_TO_RAD(  45), DEG_TO_RAD(- 60), DEG_TO_RAD( 150) },
