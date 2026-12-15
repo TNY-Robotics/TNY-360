@@ -7,6 +7,7 @@
 #include "network/Update.Error.hpp"
 #include "common/config.hpp"
 #include "ArduinoJson.hpp"
+#include <string>
 
 // Code-embeded root CA certificate (PEM format)
 extern const uint8_t root_ca_pem_start[] asm("_binary_root_ca_pem_start");
@@ -202,11 +203,11 @@ Status UpdateManager::check_update()
         return ::Status::InvalidState;
     }
 
-    const char *ver = json["version"];
-    const char *fw_url = json["firmwareDownloadUrl"];
-    const char *fs_url = json["filesystemDownloadUrl"];
+    std::string ver = json["version"];
+    std::string fw_url = json["firmwareDownloadUrl"];
+    std::string fs_url = json["filesystemDownloadUrl"];
 
-    if (!ver || !fw_url || !fs_url)
+    if (ver.empty() || fw_url.empty() || fs_url.empty())
     {
         LOG_ERROR(TAG, "API response is missing required fields");
         Error::RegisterErrorEvent(UpdateErrors::ErrorEventApiFieldsMissing(0));
@@ -221,16 +222,16 @@ Status UpdateManager::check_update()
     
     json.clear(); // Free JSON document memory
 
-    LOG_DEBUG(TAG, "Comparing version strings: %s vs %s", ver, FIRMWARE_VERSION);
+    LOG_DEBUG(TAG, "Comparing version strings: %s vs %s", latest_version.c_str(), FIRMWARE_VERSION);
     int diff = latest_version.compare(FIRMWARE_VERSION);
     if (diff > 0)
     {
-        LOG_DEBUG(TAG, "New version found: %s (firmware is older)", ver);
+        LOG_DEBUG(TAG, "New version found: %s (firmware is older)", latest_version.c_str());
         update_available = true;
     }
-    if (diff < 0)
+    else if (diff < 0)
     {
-        LOG_DEBUG(TAG, "Current version is newer than fetched version: %s", ver);
+        LOG_DEBUG(TAG, "Current version is newer than fetched version: %s", latest_version.c_str());
         update_available = false;
     }
     else
