@@ -17,7 +17,7 @@ MPBody::MPBody() : gaitPlanner(), kinematicsEngine()
     input = Input{
         .body_vel = Vec3f(0.f, 0.f, 0.f),
         .body_rot = Vec3f(0.f, 0.f, 0.f),
-        .body_pos = Vec3f(0.f, 0.f, 0.12f),
+        .body_pos = Vec3f(0.015f, 0.f, 0.12f),
     };
 }
 
@@ -87,7 +87,7 @@ Status MPBody::onTick(float dt)
 {
     /// Get the current state of the robot
 
-    // Quatf orientation = Robot::GetInstance().getBody().getIMU()->getOrientation();
+    Quatf orientation = Robot::GetInstance().getBody().getIMU()->getOrientation();
     
     input_data.get(&input); // get new input if any
 
@@ -105,18 +105,19 @@ Status MPBody::onTick(float dt)
 
     /// 2 - IMU Stabilization
 
-    // const Vec3f& orient = orientation.toEulerAngles();
-    // rotation.x -= pid_roll.compute(0.f, orient.x-input.body_rot.x, dt) * 0.01f;
-    // rotation.y -= pid_pitch.compute(0.f, orient.y-input.body_rot.y, dt) * 0.01f;
+    const Vec3f& orient = orientation.toEulerAngles();
+    rotation.x -= pid_roll.compute(0.f, orient.x-input.body_rot.x, dt) * 0.01f;
+    rotation.y -= pid_pitch.compute(0.f, orient.y-input.body_rot.y, dt) * 0.01f;
     
-    // Vec3f position = Quatf::FromEulerAngles(Vec3f(-rotation.x, -rotation.y, 0.f)).rotate(input.body_pos);
-    body_state.body_pos = input.body_pos;
-    body_state.body_rot = input.body_rot;
-    // body_state.body_rot = Vec3f(
-    //     -rotation.x + input.body_rot.x,
-    //     -rotation.y + input.body_rot.y,
-    //     -rotation.z + input.body_rot.z
-    // );
+    Vec3f position = Quatf::FromEulerAngles(Vec3f(-rotation.x, -rotation.y, 0.f)).rotate(input.body_pos);
+    // body_state.body_pos = input.body_pos;
+    // body_state.body_rot = input.body_rot;
+    body_state.body_pos = position;
+    body_state.body_rot = Vec3f(
+        -rotation.x + input.body_rot.x,
+        -rotation.y + input.body_rot.y,
+        -rotation.z + input.body_rot.z
+    );
 
     /// 3 - Compute IK
 

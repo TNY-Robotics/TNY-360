@@ -21,7 +21,7 @@ constexpr const char* OTA_ROBOT_MODEL = "tny-360";
 /** DEFAULT POSE INFORMATIONS **/
 constexpr float DEFAULT_BODY_HEIGHT_M   = 0.120f; // in meters, from ground level
 constexpr float DEFAULT_FEET_SPREAD_X_M = 0.090f; // in meters, from body center
-constexpr float DEFAULT_FEET_SPREAD_Y_M = 0.100f; // in meters, from body center
+constexpr float DEFAULT_FEET_SPREAD_Y_M = 0.090f; // in meters, from body center
 
 
 /** ERROR EVENTS **/

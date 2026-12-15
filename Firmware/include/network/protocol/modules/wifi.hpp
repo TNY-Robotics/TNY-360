@@ -182,7 +182,7 @@ namespace WiFi
             ctx.respond(ResponseStatus::UnknownError);
             return;
         }
-        ctx.respond(ResponseStatus::Ok, data, sizeof(data));
+        ctx.respond(ResponseStatus::Ok, data, writer.getOffset());
     }
 
     /** <API_REF>
@@ -203,7 +203,7 @@ namespace WiFi
             ctx.respond(ResponseStatus::UnknownError);
             return;
         }
-        ctx.respond(ResponseStatus::Ok, data, sizeof(data));
+        ctx.respond(ResponseStatus::Ok, data, writer.getOffset());
     }
 
     /** <API_REF>
@@ -224,7 +224,7 @@ namespace WiFi
             ctx.respond(ResponseStatus::UnknownError);
             return;
         }
-        ctx.respond(ResponseStatus::Ok, data, sizeof(data));
+        ctx.respond(ResponseStatus::Ok, data, writer.getOffset());
     }
 
     /** <API_REF>
@@ -269,7 +269,7 @@ namespace WiFi
                 writer.write<uint8_t>(static_cast<uint8_t>(ap_list[i].authmode));
             }
 
-            ctx->respond(ResponseStatus::Ok, response_data, total_length);
+            ctx->respond(ResponseStatus::Ok, response_data, writer.getOffset());
             delete[] response_data;
         }, (void*)&ctx);
     }

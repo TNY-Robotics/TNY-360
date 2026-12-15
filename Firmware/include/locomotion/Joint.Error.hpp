@@ -24,6 +24,7 @@ namespace JointErrors
         PositionWriteFailed = 0x03,
         ControllerEnableFailed = 0x04,
         JointUnavailable = 0x05,
+        MotionProviderFailed = 0x06,
     };
 
     enum class CleanupCodeID : uint8_t
@@ -154,6 +155,22 @@ namespace JointErrors
     public:
         explicit ErrorEventMotorControllerDisableFailed(int32_t status) :
             ErrorEventBuilder(Error::ModuleID::Joint, SubmoduleID::Cleanup, CleanupCodeID::MotorControllerDisableFailed, Error::ErrorSeverity::Trace)
+        {
+            appendPayload(status);
+        }
+    };
+
+    /** <API_REF>
+     * @error 0x06020601 MotionProviderFailed
+     * @desc The motion provider failed to provide a valid command for the joint.
+     * @fix This is probably a firmware bug, or a wrong configuration. Check below errors for more details.
+     * @payload status int32 The relevant error code, state, or operation value.
+     */
+    class ErrorEventMotionProviderFailed : public Error::ErrorEventBuilder
+    {
+    public:
+        explicit ErrorEventMotionProviderFailed(int32_t status) :
+            ErrorEventBuilder(Error::ModuleID::Joint, SubmoduleID::Runtime, RuntimeCodeID::MotionProviderFailed, Error::ErrorSeverity::Trace)
         {
             appendPayload(status);
         }

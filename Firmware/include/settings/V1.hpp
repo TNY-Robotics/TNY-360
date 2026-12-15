@@ -97,6 +97,8 @@ constexpr RobotConfig CONFIG_V1 = {
             .has_mechanical_stops = false,
             .min_stop_rad = 0.000f, // no mechanical stop
             .max_stop_rad = 0.000f, // no mechanical stop
+            .max_velocity_rad_s = 8.0f,
+            .max_acceleration_rad_s2 = 40.0f,
         },
         .ear_l = {
             .motor_driver_index = 1,
@@ -108,6 +110,8 @@ constexpr RobotConfig CONFIG_V1 = {
             .has_mechanical_stops = false,
             .min_stop_rad = 0.000f, // no mechanical stop
             .max_stop_rad = 0.000f, // no mechanical stop
+            .max_velocity_rad_s = 8.0f,
+            .max_acceleration_rad_s2 = 40.0f,
         },
         .leg_fl = {
             .hip_roll = {
@@ -120,6 +124,8 @@ constexpr RobotConfig CONFIG_V1 = {
                 .has_mechanical_stops = true,
                 .min_stop_rad = 0.785f,
                 .max_stop_rad = 2.356f,
+                .max_velocity_rad_s = 6.0f,
+                .max_acceleration_rad_s2 = 100.0f,
             },
             .hip_pitch = {
                 .motor_driver_index = 3,
@@ -131,6 +137,8 @@ constexpr RobotConfig CONFIG_V1 = {
                 .has_mechanical_stops = true,
                 .min_stop_rad = 0.000f,
                 .max_stop_rad = 3.142f,
+                .max_velocity_rad_s = 6.0f,
+                .max_acceleration_rad_s2 = 100.0f,
             },
             .knee_pitch = {
                 .motor_driver_index = 4,
@@ -142,6 +150,8 @@ constexpr RobotConfig CONFIG_V1 = {
                 .has_mechanical_stops = true,
                 .min_stop_rad = 0.262f,
                 .max_stop_rad = 2.880f,
+                .max_velocity_rad_s = 6.0f,
+                .max_acceleration_rad_s2 = 100.0f,
             },
             .contact_sensor_index = 3,
             .has_y_inverted = true,
@@ -157,6 +167,8 @@ constexpr RobotConfig CONFIG_V1 = {
                 .has_mechanical_stops = true,
                 .min_stop_rad = 0.785f,
                 .max_stop_rad = 2.356f,
+                .max_velocity_rad_s = 6.0f,
+                .max_acceleration_rad_s2 = 100.0f,
             },
             .hip_pitch = {
                 .motor_driver_index = 6,
@@ -168,6 +180,8 @@ constexpr RobotConfig CONFIG_V1 = {
                 .has_mechanical_stops = true,
                 .min_stop_rad = 0.000f,
                 .max_stop_rad = 3.142f,
+                .max_velocity_rad_s = 6.0f,
+                .max_acceleration_rad_s2 = 100.0f,
             },
             .knee_pitch = {
                 .motor_driver_index = 7,
@@ -179,6 +193,8 @@ constexpr RobotConfig CONFIG_V1 = {
                 .has_mechanical_stops = true,
                 .min_stop_rad = 0.262f,
                 .max_stop_rad = 2.880f,
+                .max_velocity_rad_s = 6.0f,
+                .max_acceleration_rad_s2 = 100.0f,
             },
             .contact_sensor_index = 7,
             .has_y_inverted = true,
@@ -194,6 +210,8 @@ constexpr RobotConfig CONFIG_V1 = {
                 .has_mechanical_stops = true,
                 .min_stop_rad = 0.785f,
                 .max_stop_rad = 2.356f,
+                .max_velocity_rad_s = 6.0f,
+                .max_acceleration_rad_s2 = 100.0f,
             },
             .hip_pitch = {
                 .motor_driver_index = 9,
@@ -205,6 +223,8 @@ constexpr RobotConfig CONFIG_V1 = {
                 .has_mechanical_stops = true,
                 .min_stop_rad = 0.000f,
                 .max_stop_rad = 3.142f,
+                .max_velocity_rad_s = 6.0f,
+                .max_acceleration_rad_s2 = 100.0f,
             },
             .knee_pitch = {
                 .motor_driver_index = 10,
@@ -216,6 +236,8 @@ constexpr RobotConfig CONFIG_V1 = {
                 .has_mechanical_stops = true,
                 .min_stop_rad = 0.262f,
                 .max_stop_rad = 2.880f,
+                .max_velocity_rad_s = 6.0f,
+                .max_acceleration_rad_s2 = 100.0f,
             },
             .contact_sensor_index = 11,
             .has_y_inverted = false,
@@ -231,6 +253,8 @@ constexpr RobotConfig CONFIG_V1 = {
                 .has_mechanical_stops = true,
                 .min_stop_rad = 0.785f,
                 .max_stop_rad = 2.356f,
+                .max_velocity_rad_s = 6.0f,
+                .max_acceleration_rad_s2 = 100.0f,
             },
             .hip_pitch = {
                 .motor_driver_index = 12,
@@ -242,6 +266,8 @@ constexpr RobotConfig CONFIG_V1 = {
                 .has_mechanical_stops = true,
                 .min_stop_rad = 0.000f,
                 .max_stop_rad = 3.142f,
+                .max_velocity_rad_s = 6.0f,
+                .max_acceleration_rad_s2 = 100.0f,
             },
             .knee_pitch = {
                 .motor_driver_index = 13,
@@ -253,6 +279,8 @@ constexpr RobotConfig CONFIG_V1 = {
                 .has_mechanical_stops = true,
                 .min_stop_rad = 0.262f,
                 .max_stop_rad = 2.880f,
+                .max_velocity_rad_s = 6.0f,
+                .max_acceleration_rad_s2 = 100.0f,
             },
             .contact_sensor_index = 15,
             .has_y_inverted = false,

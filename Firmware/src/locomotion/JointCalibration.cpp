@@ -52,7 +52,8 @@ namespace JointCalibration
                 .fb_noise = 0.01f, // around 1° of noise
                 .fb_latency_ms = 0,
                 .fb_inverted = false,
-                .max_speed = 6.0f
+                .max_veloc = config.max_velocity_rad_s / (ANGLE_MAX - ANGLE_MIN),
+                .max_accel = config.max_acceleration_rad_s2 / (ANGLE_MAX - ANGLE_MIN),
             };
         }
         
@@ -81,7 +82,7 @@ namespace JointCalibration
             if (Status err = nvshandle_ptr->get(key, calibration_data); err != Status::Ok)
             {
                 LOG_WARNING(TAG, "Failed to load calibration data from NVS with error [%s]. Using default values.", StatusToString(err));
-                Error::RegisterErrorEvent(ErrorEventDefaultCalibrationUsed(static_cast<float>(err)));
+                Error::RegisterErrorEvent(ErrorEventDefaultCalibrationUsed(static_cast<uint8_t>(joint), static_cast<uint8_t>(err)));
                 Joint* joint_ptr = Joint::GetJoint(joint);
                 if (!joint_ptr)
                 {
@@ -312,7 +313,8 @@ namespace JointCalibration
                 calibration_data.fb_noise = joint.getConfig().has_feedback? noise_v : 0.f;
                 calibration_data.fb_inverted = joint.getConfig().has_feedback? fb_inverted : false;
                 calibration_data.fb_latency_ms = joint.getConfig().has_feedback? fb_latency_ms : 0.f;
-                calibration_data.max_speed = 6.0f; // TODO: implement max speed estimation
+                calibration_data.max_veloc = 0.f; // FIXME : Implement max speed estimation
+                calibration_data.max_accel = 0.f; // FIXME : Implement max acceleration estimation
             }
             current_calibration_state.progress = 1.0f;
 

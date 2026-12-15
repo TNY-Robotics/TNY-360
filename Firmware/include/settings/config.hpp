@@ -164,6 +164,8 @@ struct WiFiConfig {
  * @field has_mechanical_stops bool Flag indicating whether the joint has mechanical stops or not.
  * @field min_stop_rad float32 Minimum angle of the joint's mechanical stop in radians.
  * @field max_stop_rad float32 Maximum angle of the joint's mechanical stop in radians.
+ * @field max_velocity_rad_s float32 Maximum velocity of the joint in radians per second.
+ * @field max_acceleration_rad_s2 float32 Maximum acceleration of the joint in radians per second squared.
  */
 struct JointConfig {
     int motor_driver_index;
@@ -175,6 +177,8 @@ struct JointConfig {
     bool has_mechanical_stops;
     float min_stop_rad;
     float max_stop_rad;
+    float max_velocity_rad_s;
+    float max_acceleration_rad_s2;
 };
 
 struct LegConfig {

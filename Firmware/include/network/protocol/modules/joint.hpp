@@ -3,6 +3,7 @@
 #include "common/BinaryReader.hpp"
 #include "common/BinaryWriter.hpp"
 #include "locomotion/Joint.hpp"
+#include "locomotion/providers/MPJoint.hpp"
 #include "locomotion/JointCalibration.hpp"
 #include "Robot.hpp"
 #include "common/Log.hpp"
@@ -101,7 +102,7 @@ namespace Joint
      * @desc Sets the target angle of a joint.
      * @arg joint_id uint8 ID of the joint to set the target angle for.
      * @arg angle float32 Target angle in radians.
-     * @impl nope
+     * @impl done
      */
     static void SetTargetAngle(const RequestContext& ctx, const uint8_t* payload)
     {
@@ -121,9 +122,34 @@ namespace Joint
             return;
         }
 
-        // TODO : Check if Joint control mode, if not, switch
-        //        And then set the target angle
-        ctx.respond(ResponseStatus::NotImplemented);
+        ControlLoop& ctrl = Robot::GetInstance().getControlLoop();
+        if (ctrl.getControlMode() != ControlMode::Joints)
+        {
+            // Switch to Joint control mode
+            if (Status err = ctrl.setControlMode(ControlMode::Joints); err != Status::Ok)
+            {
+                LOG_ERROR(::Joint::TAG, "Failed to switch to Joint control mode with error: %s", StatusToString(err));
+                ctx.respond(ResponseStatus::Failure);
+                return;
+            }
+        }
+
+        MPJoint* mp_joint = ctrl.getMotionProvider<MPJoint>();
+        if (!mp_joint)
+        {
+            LOG_ERROR(::Joint::TAG, "Failed to get MPJoint motion provider");
+            ctx.respond(ResponseStatus::Failure);
+            return;
+        }
+
+        if (Status err = mp_joint->setJointTargetAngle((::Joint::Id)jointId, angle); err != Status::Ok)
+        {
+            LOG_ERROR(::Joint::TAG, "Failed to set joint target angle with error: %s", StatusToString(err));
+            ctx.respond(err == Status::InvalidArgs ? ResponseStatus::InvalidArgs : ResponseStatus::Failure);
+            return;
+        }
+
+        ctx.respond(ResponseStatus::Ok);
     }
 
     /** <API_REF>
@@ -258,9 +284,38 @@ namespace Joint
                 return;
             }
         }
-        
-        // TODO : Check if Joint control mode, if not, switch
-        //        And then set the target angles
+
+        ControlLoop& ctrl = Robot::GetInstance().getControlLoop();
+        if (ctrl.getControlMode() != ControlMode::Joints)
+        {
+            // Switch to Joint control mode
+            if (Status err = ctrl.setControlMode(ControlMode::Joints); err != Status::Ok)
+            {
+                LOG_ERROR(::Joint::TAG, "Failed to switch to Joint control mode with error: %s", StatusToString(err));
+                ctx.respond(ResponseStatus::Failure);
+                return;
+            }
+        }
+
+        MPJoint* mp_joint = ctrl.getMotionProvider<MPJoint>();
+        if (!mp_joint)
+        {
+            LOG_ERROR(::Joint::TAG, "Failed to get MPJoint motion provider");
+            ctx.respond(ResponseStatus::Failure);
+            return;
+        }
+
+        MPJoint::Input input;
+        for (int i = 0; i < 14; i++)
+            input.joint_angles_rad[i] = angles[i];
+
+        if (Status err = mp_joint->setInput(input); err != Status::Ok)
+        {
+            LOG_ERROR(::Joint::TAG, "Failed to set joint target angles with error: %s", StatusToString(err));
+            ctx.respond(err == Status::InvalidArgs ? ResponseStatus::InvalidArgs : ResponseStatus::Failure);
+            return;
+        }
+
         ctx.respond(ResponseStatus::NotImplemented);
     }
 
@@ -379,7 +434,8 @@ namespace Joint
         if (writer.write(data.fb_noise) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
         if (writer.write(data.fb_latency_ms) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
         if (writer.write(data.fb_inverted) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
-        if (writer.write(data.max_speed) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        if (writer.write(data.max_veloc) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        if (writer.write(data.max_accel) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
 
         ctx.respond(ResponseStatus::Ok, buffer, writer.getOffset());
     }
@@ -412,7 +468,8 @@ namespace Joint
         if (reader.read(data.fb_noise) != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
         if (reader.read(data.fb_latency_ms) != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
         if (reader.read(data.fb_inverted) != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
-        if (reader.read(data.max_speed) != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
+        if (reader.read(data.max_veloc) != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
+        if (reader.read(data.max_accel) != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
 
         if (Status err = JointCalibration::SetJointCalibrationData((::Joint::Id) jointId, data, true); err != Status::Ok)
         {
@@ -456,7 +513,7 @@ namespace Joint
             }
         }
 
-        ctx.respond(ResponseStatus::NotImplemented);
+        ctx.respond(ResponseStatus::Ok);
     }
 
     /** <API_REF>

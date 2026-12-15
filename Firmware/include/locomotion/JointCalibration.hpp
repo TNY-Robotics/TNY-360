@@ -53,7 +53,8 @@ namespace JointCalibration
      * @field fb_noise float32 Feedback noise level in Volt (standard deviation).
      * @field fb_latency_ms float32 Latency between command and movement in ms.
      * @field fb_inverted bool Flag indicating whether the feedback is inverted or not.
-     * @field max_speed float32 Maximum speed of the motor in range/s (range = [max bound - min bound]).
+     * @field max_veloc float32 Maximum velocity of the motor in range/s (range = [max bound - min bound]).
+     * @field max_accel float32 Maximum acceleration of the motor in range/s^2 (range = [max bound - min bound]).
      */
     struct CalibrationData
     {
@@ -73,8 +74,10 @@ namespace JointCalibration
         float fb_latency_ms = 0;
         /// @brief Flag indicating whether the feedback is inverted (low voltage for max position, high voltage for min position)
         bool fb_inverted = false;
-        /// @brief Maximum speed of the motor (in progress per second, where progress is the distance between min and max bound)
-        float max_speed = 0.f;
+        /// @brief Maximum velocity of the motor (in progress per second, where progress is the distance between min and max bound)
+        float max_veloc = 0.f;
+        /// @brief Maximum acceleration of the motor (in progress per second squared, where progress is the distance between min and max bound)
+        float max_accel = 0.f;
     };
 
     /**
