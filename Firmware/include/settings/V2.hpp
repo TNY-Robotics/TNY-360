@@ -98,8 +98,8 @@ constexpr RobotConfig CONFIG_V2 = {
             .has_mechanical_stops = true,
             .min_stop_rad = 0.785f,
             .max_stop_rad = 2.356f,
-            .max_velocity_rad_s = 8.0f,
-            .max_acceleration_rad_s2 = 40.0f,
+            .max_velocity_rad_s = 10.0f,
+            .max_acceleration_rad_s2 = 150.0f,
         },
         .ear_l = {
             .motor_driver_index = 1,
@@ -111,8 +111,8 @@ constexpr RobotConfig CONFIG_V2 = {
             .has_mechanical_stops = true,
             .min_stop_rad = 0.785f,
             .max_stop_rad = 2.356f,
-            .max_velocity_rad_s = 8.0f,
-            .max_acceleration_rad_s2 = 40.0f,
+            .max_velocity_rad_s = 10.0f,
+            .max_acceleration_rad_s2 = 150.0f,
         },
         .leg_fl = {
             .hip_roll = {
