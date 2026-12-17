@@ -73,7 +73,7 @@ Status UpdateManager::checkForUpdate()
         self->check_update();
 
         vTaskDelete(nullptr);
-    }, "UpdateTask", 8192, this, tskIDLE_PRIORITY + 1, nullptr, CORE_BRAIN);
+    }, "UpdateCheckTask", 8192, this, tskIDLE_PRIORITY + 1, nullptr, CORE_BRAIN);
 
     if (ret != pdPASS)
     {
@@ -114,7 +114,7 @@ Status UpdateManager::startUpdate()
         vTaskDelay(pdMS_TO_TICKS(1000));
         esp_restart();
         vTaskDelete(nullptr); // not needed (we reboot) but why not
-    }, "UpdateTask", 8192, this, tskIDLE_PRIORITY + 1, nullptr, CORE_BRAIN);
+    }, "UpdateTask", 16384, this, tskIDLE_PRIORITY + 1, nullptr, CORE_BRAIN);
 
     if (ret != pdPASS)
     {
@@ -256,7 +256,7 @@ Status UpdateManager::download_firmware()
     status = Status::DownloadingFirmware;
     progress = 0.0f;
 
-    LOG_DEBUG(TAG, "Starting firmware update from URL: %s", firmware_download_url);
+    LOG_DEBUG(TAG, "Starting firmware update from URL: %s", firmware_download_url.c_str());
     esp_http_client_config_t config = {};
     config.url = firmware_download_url.c_str();
     config.cert_pem = (char *)root_ca_pem_start;
