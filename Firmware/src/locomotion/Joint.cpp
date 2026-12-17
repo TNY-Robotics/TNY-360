@@ -134,8 +134,6 @@ Status Joint::deinit()
 
 Status Joint::estimateState(float dt)
 {
-    float last_model_angle_rad = model_angle_rad; // for kalman filter prediction
-
     // Get max accel and velocity from config/calibration
     const float v_calib = JointCalibration::GetJointCalibrationData(id).max_veloc;
     const float a_calib = JointCalibration::GetJointCalibrationData(id).max_accel;
@@ -145,33 +143,50 @@ Status Joint::estimateState(float dt)
     // Update internal motor model
     stepMotionProfile(model_angle_rad, model_velocity_rad_s, target_angle_rad, v_max, a_max, dt);
 
+    
     // Update from "sensors"
     if (config.has_feedback)
     {
         // Get the raw feedback from the motor controller
+        float prev_feedback_angle_rad = feedback_angle_rad;
         if (Status err = get_motor_position(feedback_angle_rad); err != Status::Ok)
         {
             LOG_ERROR(TAG, "Failed to get motor position for joint %d with error [%s]", id, StatusToString(err));
             Error::RegisterErrorEvent(JointErrors::ErrorEventPositionReadFailed(static_cast<int32_t>(err)));
             return err;
         }
-
-        // Update the Kalman filter
-        kalman_filter.Predict(model_angle_rad - last_model_angle_rad);
-        filtered_angle_rad = kalman_filter.Update(feedback_angle_rad);
+        float fb_vel_raw = (feedback_angle_rad - prev_feedback_angle_rad) / dt;
+        feedback_velocity_rad_s += (fb_vel_raw - feedback_velocity_rad_s) * 0.1f;
     }
-    else // no feedback, use model as feedback and estimation
+    else // no feedback, use model as feedback
     {
         feedback_angle_rad = model_angle_rad;
-        filtered_angle_rad = model_angle_rad;
     }
+    
+    bool isCurrentlyStuck = this->enabled && // Should move
+        std::abs(model_angle_rad - feedback_angle_rad) > DEG_TO_RAD(10) && // more than 10° error
+        std::abs(feedback_velocity_rad_s) < DEG_TO_RAD(30); // less than 30d/s movement
 
-    // FIXME : TEMPORARY : debug for future force estimation
-    if (Joint::Id::FrontLeftHipPitch == id)
+    if (isCurrentlyStuck)
     {
-        // Only debug for fl-hp
-        printf(">model,joint:%.2f\n>filtered,joint:%.2f\n>feedback,joint:%.2f\n>target,joint:%.2f\n", RAD_TO_DEG(model_angle_rad), RAD_TO_DEG(filtered_angle_rad), RAD_TO_DEG(feedback_angle_rad), RAD_TO_DEG(target_angle_rad));
-        // printf(">force:%.2f\n", RAD_TO_DEG(model_angle_rad - feedback_angle_rad));
+        if (!isStuck)
+        {
+            stuckPeriodCounter = 0.f;
+            isStuck = true;
+        }
+        else
+        {
+            stuckPeriodCounter += dt;
+            if (stuckPeriodCounter > 1) // stuck for 1 second, disable & alert
+            {
+                disable();
+                Error::RegisterErrorEvent(JointErrors::ErrorEventJointStuck(this->id));
+            }
+        }
+    }
+    else
+    {
+        if (isStuck) isStuck = false;
     }
 
     return Status::Ok;
@@ -234,18 +249,14 @@ Status Joint::enable()
             return err;
         }
         model_angle_rad = feedback_angle_rad;
-        filtered_angle_rad = feedback_angle_rad;
         target_angle_rad = feedback_angle_rad;
-        kalman_filter.ResetState(feedback_angle_rad);
-        set_motor_position(feedback_angle_rad); // Actual motor sync (ask current position to avoid sudden jumps)
+        set_motor_position(target_angle_rad); // Actual motor sync (ask current position to avoid sudden jumps)
     }
     else
     {
         // No feedback, sync with model (best estimation we can do)
         target_angle_rad = model_angle_rad;
         feedback_angle_rad = model_angle_rad;
-        filtered_angle_rad = model_angle_rad;
-        kalman_filter.ResetState(model_angle_rad);
     }
 
     // Enable the motor

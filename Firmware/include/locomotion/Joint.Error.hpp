@@ -25,6 +25,7 @@ namespace JointErrors
         ControllerEnableFailed = 0x04,
         JointUnavailable = 0x05,
         MotionProviderFailed = 0x06,
+        JointStuck = 0x07,
     };
 
     enum class CleanupCodeID : uint8_t
@@ -176,4 +177,19 @@ namespace JointErrors
         }
     };
 
+    /** <API_REF>
+     * @error 0x06020703 JointStuck
+     * @desc One of the robot's joints is stuck (not moving to the required position).
+     * @fix Check that the robot isn't self-colliding and that the motor is correctly wired.
+     * @payload jointId uint8 The joint's Id, see Joint::Id enum.
+     */
+    class ErrorEventJointStuck : public Error::ErrorEventBuilder
+    {
+        public:
+        explicit ErrorEventJointStuck(Joint::Id joint_id) :
+            ErrorEventBuilder(Error::ModuleID::Joint, SubmoduleID::Runtime, RuntimeCodeID::JointStuck, Error::ErrorSeverity::Error)
+        {
+            appendPayload(static_cast<uint8_t>(joint_id));
+        }
+    };
 }

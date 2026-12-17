@@ -1,6 +1,5 @@
 #pragma once
 #include "locomotion/MotorController.hpp"
-#include "common/KalmanFilter.hpp"
 #include "common/geometry.hpp"
 #include "common/config.hpp"
 #include "settings/config.hpp"
@@ -8,9 +7,27 @@
 class Joint
 {
 public:
-    constexpr static float MAX_VELOCITY_RAD_S = 7.0f; // Maximum velocity in radians per second
     constexpr static const char* TAG = "Joint";
 
+    /** <API_REF>
+     * @type Joint::Id
+     * @desc Joint Id enum
+     * @value FrontLeftHipRoll Front Left Hip roll joint
+     * @value FrontLeftHipPitch Front Left Hip pitch joint
+     * @value FrontLeftKneePitch Front Left Knee pitch joint
+     * @value BackLeftHipRoll Back Left Hip roll joint
+     * @value BackLeftHipPitch Back Left Hip pitch joint
+     * @value BackLeftKneePitch Back Left Knee pitch joint
+     * @value BackRightHipRoll Back Right Hip roll joint
+     * @value BackRightHipPitch Back Right Hip pitch joint
+     * @value BackRightKneePitch Back Right Knee pitch joint
+     * @value FrontRightHipRoll Front Right Hip roll joint
+     * @value FrontRightHipPitch Front Right Hip pitch joint
+     * @value FrontRightKneePitch Front Right Knee pitch joint
+     * @value EarLeft Left ear joint
+     * @value EarRight Right ear joint
+     * @value Count Total number of joints
+     */
     enum class Id : uint8_t
     {
         FrontLeftHipRoll = 0,
@@ -124,15 +141,17 @@ private:
     Joint::Id id;
     JointConfig config;
     
-    KalmanFilter1D kalman_filter;
     MotorController motor_controller;
     
     bool enabled;
-    float feedback_angle_rad = 0.f;
-    float filtered_angle_rad = 0.f;
     float target_angle_rad = 0.f;
+    float feedback_angle_rad = 0.f;
+    float feedback_velocity_rad_s = 0.f;
     float model_angle_rad = 0.f;
     float model_velocity_rad_s = 0.f;
+
+    float isStuck = false;
+    float stuckPeriodCounter = 0.f;
 
     Status set_motor_position(const float& position);
     Status get_motor_position(float &result) const;
