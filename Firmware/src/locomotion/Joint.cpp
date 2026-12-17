@@ -137,13 +137,12 @@ Status Joint::estimateState(float dt)
     // Get max accel and velocity from config/calibration
     const float v_calib = JointCalibration::GetJointCalibrationData(id).max_veloc;
     const float a_calib = JointCalibration::GetJointCalibrationData(id).max_accel;
-    const float v_max = v_calib > 1e-4f ? v_calib : config.max_velocity_rad_s;
-    const float a_max = a_calib > 1e-4f ? a_calib : config.max_acceleration_rad_s2;
+    const float v_max = v_calib > 0.1f ? v_calib : config.max_velocity_rad_s;
+    const float a_max = a_calib > 0.1f ? a_calib : config.max_acceleration_rad_s2;
 
     // Update internal motor model
     stepMotionProfile(model_angle_rad, model_velocity_rad_s, target_angle_rad, v_max, a_max, dt);
 
-    
     // Update from "sensors"
     if (config.has_feedback)
     {
@@ -163,8 +162,8 @@ Status Joint::estimateState(float dt)
         feedback_angle_rad = model_angle_rad;
     }
     
-    bool isCurrentlyStuck = this->enabled && // Should move
-        std::abs(model_angle_rad - feedback_angle_rad) > DEG_TO_RAD(10) && // more than 10° error
+    bool isCurrentlyStuck = enabled && config.has_feedback && // Should move & detect movement
+        std::abs(model_angle_rad - feedback_angle_rad) > DEG_TO_RAD(10) && // more than 10d error
         std::abs(feedback_velocity_rad_s) < DEG_TO_RAD(30); // less than 30d/s movement
 
     if (isCurrentlyStuck)
@@ -231,8 +230,6 @@ Status Joint::applyCommand(float joint_angle_rad, float dt)
 
 Status Joint::enable()
 {
-    // FIXME : Ears control (!feedback) is fucked up, idk why yet
-
     if (enabled) return Status::Ok; // already enabled
 
     model_velocity_rad_s = 0.0f; // Reset model velocity!
@@ -257,6 +254,7 @@ Status Joint::enable()
         // No feedback, sync with model (best estimation we can do)
         target_angle_rad = model_angle_rad;
         feedback_angle_rad = model_angle_rad;
+        set_motor_position(target_angle_rad);
     }
 
     // Enable the motor
@@ -296,7 +294,6 @@ float Joint::getTargetAngle() const
 
 float Joint::getCurrentAngle() const
 {
-    // FIXME : Should be the kalman filter (filtered_angle_rad), but i don't know if it works lmao
     return feedback_angle_rad;
 }
 

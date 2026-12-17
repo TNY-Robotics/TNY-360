@@ -33,9 +33,9 @@ Status MPJoint::setJointTargetAngle(Joint::Id joint_id, float angle_rad)
         return Status::InvalidArgs;
     }
 
-    input.joint_angles_rad[static_cast<size_t>(joint_id)] = angle_rad;
-
-    if (Status err = input_data.set(input); err != Status::Ok)
+    Input in = getLastInput(); // local copy
+    in.joint_angles_rad[static_cast<size_t>(joint_id)] = angle_rad; // set new data
+    if (Status err = input_data.set(in); err != Status::Ok) // send
     {
         LOG_ERROR(TAG, "Failed to set input threadsafe with error: %s", StatusToString(err));
         Error::RegisterErrorEvent(JointErrors::ErrorEventMotionProviderFailed(static_cast<int32_t>(err)));
@@ -46,7 +46,7 @@ Status MPJoint::setJointTargetAngle(Joint::Id joint_id, float angle_rad)
 
 MPJoint::Input MPJoint::getLastInput()
 {
-    return input;
+    return input; // FIXME : This could be invalid (we updated in one core, and read at the same time in an other)
 }
 
 Status MPJoint::onCreate()
@@ -59,6 +59,7 @@ Status MPJoint::onCreate()
 Status MPJoint::onReset()
 {
     // Init the command to the current joint angles (avoids sudden jumps)
+    Input in;
     for (size_t i = 0; i < 14; ++i)
     {
         Joint* joint = Joint::GetJoint(static_cast<Joint::Id>(i));
@@ -68,8 +69,9 @@ Status MPJoint::onReset()
             Error::RegisterErrorEvent(JointErrors::ErrorEventMotionProviderFailed(static_cast<int32_t>(Status::NotFound)));
             return Status::NotFound;
         }
-        input.joint_angles_rad[i] = joint->getCurrentAngle();
+        in.joint_angles_rad[i] = joint->getCurrentAngle();
     }
+    input_data.set(in);
 
     return Status::Ok;
 }
@@ -88,6 +90,8 @@ Status MPJoint::onDestroy()
 Status MPJoint::onTick(float dt)
 {
     BodyJointState joint_state;
+
+    input_data.get(&input); // get new input if any
 
     for (size_t i = 0; i < 12; ++i)
     {

@@ -34,7 +34,7 @@ Status MPBody::setInput(const MPBody::Input& input)
 
 MPBody::Input MPBody::getLastInput()
 {
-    return input;
+    return input; // FIXME : This could be invalid (we updated in one core, and read at the same time in an other)
 }
 
 Status MPBody::onCreate()

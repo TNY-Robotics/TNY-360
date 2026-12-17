@@ -186,6 +186,11 @@ Status Body::estimateState(float dt)
             return err;
         }
     }
+
+    // update ears
+    if (Status err = ear_l.estimateState(dt); err != Status::Ok) return err; // TODO : Error registration
+    if (Status err = ear_r.estimateState(dt); err != Status::Ok) return err; // TODO : Error registration
+
     return Status::Ok;
 }
 
