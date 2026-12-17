@@ -73,7 +73,7 @@ constexpr RobotConfig CONFIG_V2 = {
         .gpio_select_3 = 17,
         .gpio_select_4 = 18,
         .channel = 7,
-        .ema_alpha = 0.5f
+        .ema_alpha = 0.25f
     },
     .imu = {
         .type = IMUType::IMU_LSM6DS3,
