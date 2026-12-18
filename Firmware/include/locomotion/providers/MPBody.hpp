@@ -38,10 +38,23 @@ public:
     Status setInput(const Input& input);
 
     /**
+     * @brief Set the gait config for the MPBody motion provider.
+     * @param config The gait config object to apply
+     * @return Status code indicating success or failure of the operation.
+     */
+    Status setGaitConfig(const GaitPlanner::GaitConfig& config);
+
+    /**
      * @brief Get the last input command set for the MPBody motion provider.
      * @return The last input command.
      */
     Input getLastInput();
+
+    /**
+     * @brief Get the current gait config used by this motion provider
+     * @return The current gait config
+     */
+    GaitPlanner::GaitConfig getCurrentConfig();
 
 protected:
 
@@ -62,5 +75,7 @@ private:
     PID pid_pitch;
 
     IPC::ThreadSafeData<Input> input_data;
+    IPC::ThreadSafeData<GaitPlanner::GaitConfig> pending_config;
     Input input;
+    GaitPlanner::GaitConfig config;
 };

@@ -6,10 +6,15 @@
 
 MPBody::MPBody() : gaitPlanner(), kinematicsEngine()
 {
-    // Initialize the thread-safe input data
+    // Initialize the thread-safe data
     if (Status err = input_data.init(); err != Status::Ok)
     {
         LOG_ERROR(TAG, "Failed to init input threadsafe with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventMotionProviderFailed(static_cast<int32_t>(err)));
+    }
+    if (Status err = pending_config.init(); err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Failed to init config threadsafe with error: %s", StatusToString(err));
         Error::RegisterErrorEvent(BodyErrors::ErrorEventMotionProviderFailed(static_cast<int32_t>(err)));
     }
 
@@ -17,7 +22,7 @@ MPBody::MPBody() : gaitPlanner(), kinematicsEngine()
     input = Input{
         .body_vel = Vec3f(0.f, 0.f, 0.f),
         .body_rot = Vec3f(0.f, 0.f, 0.f),
-        .body_pos = Vec3f(0.015f, 0.f, 0.12f),
+        .body_pos = Vec3f(0.01f, 0.f, 0.12f),
     };
 }
 
@@ -32,9 +37,25 @@ Status MPBody::setInput(const MPBody::Input& input)
     return Status::Ok;
 }
 
+Status MPBody::setGaitConfig(const GaitPlanner::GaitConfig& config)
+{
+    if (Status err = pending_config.set(config); err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Failed to set MPBody config with error: %s", StatusToString(err));
+        // TODO : Register error
+        return err;
+    }
+    return Status::Ok;
+}
+
 MPBody::Input MPBody::getLastInput()
 {
     return input; // FIXME : This could be invalid (we updated in one core, and read at the same time in an other)
+}
+
+GaitPlanner::GaitConfig MPBody::getCurrentConfig()
+{
+    return config; // FIXME : Same thing as above : Maybe this isn't thread safe
 }
 
 Status MPBody::onCreate()
@@ -80,6 +101,12 @@ Status MPBody::onDestroy()
         Error::RegisterErrorEvent(BodyErrors::ErrorEventMotionProviderFailed(static_cast<int32_t>(err)));
         return err;
     }
+    if (Status err = pending_config.deinit(); err != Status::Ok)
+    {
+        LOG_ERROR(TAG, "Failed to deinit config threadsafe with error: %s", StatusToString(err));
+        Error::RegisterErrorEvent(BodyErrors::ErrorEventMotionProviderFailed(static_cast<int32_t>(err)));
+        return err;
+    }
     return Status::Ok;
 }
 
@@ -90,6 +117,11 @@ Status MPBody::onTick(float dt)
     // Quatf orientation = Robot::GetInstance().getBody().getIMU()->getOrientation();
     
     input_data.get(&input); // get new input if any
+
+    if (pending_config.get(&config)) // if new config, apply
+    {
+        gaitPlanner.setConfig(config);
+    }
 
     /// 1 - Dumb gait planning
 

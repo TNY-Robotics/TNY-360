@@ -248,7 +248,7 @@ namespace Body
     {
         // get the motion provider (if not correct, return error)
         MPBody* mp = Robot::GetInstance().getControlLoop().getMotionProvider<MPBody>();
-        if (!mp) { ctx.respond(ResponseStatus::Failure); return; }
+        if (!mp) { ctx.respond(ResponseStatus::InvalidState); return; }
 
         // get the last input
         MPBody::Input lastInput = mp->getLastInput();
@@ -276,25 +276,78 @@ namespace Body
      * @action setGaitConfig 0x0A
      * @desc Sets the gait configuration for body movements.
      * @arg gait_config GaitPlanner::GaitConfig The gait configuration to set.
-     * @impl nope
+     * @impl done
      */
     static void SetGaitConfig(const RequestContext& ctx, const uint8_t* payload)
     {
-        // FIXME : Implement logic to set the gait configuration for body movements.
-        ctx.respond(ResponseStatus::NotImplemented);
+        BinaryReader reader(payload, ctx.expected_len);
+        GaitPlanner::GaitConfig config;
+        
+        if (reader.read<float>(config.step_freq_hz) != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
+        if (reader.read<float>(config.duty_factor) != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
+        if (reader.read<float>(config.step_height_m) != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
+        if (reader.read<float>(config.stance_depth_m) != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
+        if (reader.read<float>(config.leg_spread_m.x) != Status::Ok || reader.read<float>(config.leg_spread_m.y) != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
+        uint8_t gait_type;
+        if (reader.read<uint8_t>(gait_type) != Status::Ok) { ctx.respond(ResponseStatus::InvalidArgs); return; }
+        config.gait_type = static_cast<GaitPlanner::GaitType>(gait_type);
+
+        // if not in body mode, switch
+        if (Robot::GetInstance().getControlLoop().getControlMode() != ControlMode::Body)
+        {
+            if (Robot::GetInstance().getControlLoop().setControlMode(ControlMode::Body) != Status::Ok)
+            {
+                ctx.respond(ResponseStatus::Failure);
+                return;
+            }
+        }
+
+        MPBody* mp = Robot::GetInstance().getControlLoop().getMotionProvider<MPBody>();
+        if (!mp) { ctx.respond(ResponseStatus::InvalidState); return; }
+
+        if (mp->setGaitConfig(config) != Status::Ok)
+        {
+            ctx.respond(ResponseStatus::Failure);
+            return;
+        }
+        ctx.respond(ResponseStatus::Ok);
     }
 
     /** <API_REF>
      * @module body 0x03
      * @action getGaitConfig 0x0B
      * @desc Gets the gait configuration for body movements.
-     * @arg gait_config GaitPlanner::GaitConfig The gait configuration to get.
-     * @impl nope
+     * @result gait_config GaitPlanner::GaitConfig The gait configuration to get.
+     * @impl done
      */
     static void GetGaitConfig(const RequestContext& ctx, const uint8_t* payload)
     {
-        // FIXME : Implement logic to get the gait configuration for body movements.
-        ctx.respond(ResponseStatus::NotImplemented);
+        // if not in body mode, switch
+        if (Robot::GetInstance().getControlLoop().getControlMode() != ControlMode::Body)
+        {
+            if (Robot::GetInstance().getControlLoop().setControlMode(ControlMode::Body) != Status::Ok)
+            {
+                ctx.respond(ResponseStatus::Failure);
+                return;
+            }
+        }
+
+        MPBody* mp = Robot::GetInstance().getControlLoop().getMotionProvider<MPBody>();
+        if (!mp) { ctx.respond(ResponseStatus::InvalidState); return; }
+
+        GaitPlanner::GaitConfig config = mp->getCurrentConfig();
+
+        uint8_t buffer[sizeof(GaitPlanner::GaitConfig)];
+        BinaryWriter writer(buffer, sizeof(GaitPlanner::GaitConfig));
+        
+        if (writer.write(config.step_freq_hz) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        if (writer.write(config.duty_factor) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        if (writer.write(config.step_height_m) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        if (writer.write(config.stance_depth_m) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        if (writer.write(config.leg_spread_m.x) != Status::Ok || writer.write(config.leg_spread_m.y) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        if (writer.write(static_cast<uint8_t>(config.gait_type)) != Status::Ok) { ctx.respond(ResponseStatus::Failure); return; }
+        
+        ctx.respond(ResponseStatus::Ok, buffer, writer.getOffset());
     }
 
 

@@ -14,7 +14,7 @@ public:
      * @value Walk Two legs at a time (X pattern)
      * @value Run Two legs at a time (front vs back)
      */
-    enum class GaitType
+    enum class GaitType: uint8_t
     {
         /// @brief One leg at a time (safe) [note : duty_factor > 0.75f]
         Creep,
