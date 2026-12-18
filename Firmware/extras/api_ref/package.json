@@ -3,7 +3,7 @@
     "private": true,
     "scripts": {
         "build": "tsc --project tsconfig.json",
-        "generate": "npm run build && node dist\\generate_api_ref.js"
+        "generate": "npm run build && node dist\\generate_api_ref.js ../../ api_ref.json"
     },
     "devDependencies": {
         "@types/node": "^22.0.0",
