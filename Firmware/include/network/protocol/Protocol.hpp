@@ -13,7 +13,7 @@ namespace Protocol
     /** <API_REF>
      * @version 2.0.0
      */
-    constexpr uint8_t PROTOCOL_VERSION[3] = { 2, 0, 0 }; // Major, Minor, Patch
+    constexpr uint8_t PROTOCOL_VERSION[3] = { 2, 1, 0 }; // Major, Minor, Patch
 
     /// @brief Response status codes for protocol messages
     enum class ResponseStatus: uint16_t
