@@ -1,0 +1,91 @@
+name: "\U0001F41E Bug Report"
+description: Something is broken in the firmware, hardware, assembly or documentation.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make TNY-360 better! 🐶
+        Before submitting, please check that your robot follows the [official build guide](https://tny-robotics.com/docs/tny-360/build-it/) and that the issue is not already reported.
+  - type: dropdown
+    id: area
+    attributes:
+      label: What area is affected?
+      description: Pick the area that best matches the problem.
+      options:
+        - Firmware (ESP32-S3 / ESP-IDF)
+        - Hardware / 3D-printed parts
+        - PCB / Electronics
+        - Assembly / Build process
+        - Documentation / Wiki
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: firmware-version
+    attributes:
+      label: Firmware version / commit
+      description: Which firmware build are you running?
+      placeholder: e.g. v1.2.0 or commit hash
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What were you doing when the problem happened? (pose, gait, calibration, programming via SDK...)
+      placeholder: I was running the walk gait with...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Flash firmware '...'
+        2. Power on with 3S LiPo
+        3. Open web UI and click '...'
+        4. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What actually happened? Include error messages exactly as shown.
+    validations:
+      required: true
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Hardware details
+      description: Anything relevant to your build.
+      placeholder: |
+        - Servos: 12x MG996R modified with op-amp feedback PCB? (yes/no)
+        - PCB versions: ...
+        - Battery: 3S LiPo, measured voltage ...
+        - Sensors: ...
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots / photos
+      description: Serial monitor output, web UI error messages, or photos of the build. Logs will be automatically formatted as code.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I followed the official build guide and my hardware matches the docs.
+          required: true
+        - label: I searched existing issues and this bug has not been reported yet.
+          required: true

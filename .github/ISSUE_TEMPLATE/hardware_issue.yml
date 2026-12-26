@@ -1,0 +1,53 @@
+name: "\U0001F527 Build / Hardware Question"
+description: Trouble with sourcing, assembly, servo modding or wiring.
+labels: ["question", "hardware"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hardware questions are welcome — but check the [sourcing pages](https://tny-robotics.com/docs/tny-360/build-it/sourcing/) first, they cover most common build problems.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the build?
+      options:
+        - Servo modding (op-amp feedback PCB)
+        - 3D printing / printed parts
+        - PCBs / wiring
+        - Power system (battery, buck converter, fuses)
+        - Sensors / camera / IMU
+        - Assembly / mechanical alignment
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What's happening?
+      description: Describe the problem or question, as precisely as you can.
+    validations:
+      required: true
+  - type: textarea
+    id: build-state
+    attributes:
+      label: Current build state
+      placeholder: |
+        - Printed parts done: ...
+        - Servos modified: yes/no, using which PCB revision
+        - Firmware flashed: yes/no
+    validations:
+      required: false
+  - type: textarea
+    id: photos
+    attributes:
+      label: Photos
+      description: Photos of your build help a lot — drag & drop files here.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I checked the documentation and existing issues without finding an answer.
+          required: true
