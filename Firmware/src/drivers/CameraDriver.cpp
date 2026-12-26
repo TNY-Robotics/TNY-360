@@ -238,9 +238,9 @@ Status CameraDriver::start()
 {
     // Start the camera stream server
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-    config.server_port = 90; // FIXME : This port shouldn't be hardcoded
+    config.server_port = Settings::GetConfig().camera.server_port;
     config.max_uri_handlers = 8;
-    config.ctrl_port = 90 + 1;
+    config.ctrl_port = config.server_port + 1;
     config.uri_match_fn = httpd_uri_match_wildcard;
     config.max_open_sockets = 6;
     config.lru_purge_enable = true;
