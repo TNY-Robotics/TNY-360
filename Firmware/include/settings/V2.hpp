@@ -56,10 +56,12 @@ constexpr RobotConfig CONFIG_V2 = {
         .xclk_freq_hz = 20000000,
         .vflip = false,
         .hmirror = true,
+        .server_port = 90,
     },
     .screen = {
         .type = ScreenType::SCREEN_SSD1309,
         .refresh_rate = 30.0f,
+        .i2c_clock_speed = 400000,
     },
     .buttons = {
         .gpio_left = 41,
@@ -78,6 +80,12 @@ constexpr RobotConfig CONFIG_V2 = {
     .imu = {
         .type = IMUType::IMU_LSM6DS3,
         .i2c_address = 0x6A,
+        .i2c_clock_speed = 400000,
+    },
+    .motor_driver = {
+        .i2c_clock_speed = 400000,
+    },
+    .power_driver = {
         .i2c_clock_speed = 400000,
     },
     .kinematics = {

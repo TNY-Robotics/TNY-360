@@ -85,8 +85,6 @@ constexpr float LEG_GROUNDED_THRESHOLD_V = 2.0f;
 /** Motor **/
 // I2C address for the motor driver (PCA9685)
 constexpr uint8_t MOTOR_DRIVER_I2C_ADDR = 0x40;
-// I2C clock speed for motor driver communication
-constexpr uint32_t MOTOR_DRIVER_I2C_CLOCK = 1'000'000; // 1'000'000; // Hz
 // PWM frequency for the motor driver (standard servo frequency)
 constexpr float MOTOR_DRIVER_PWM_FREQUENCY_HZ = 200.f; // In Hz.
 // NOTE : Internal robot motor update is driven by the main timer at CONTROL_LOOP_FREQ_HZ
