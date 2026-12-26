@@ -1,3 +1,5 @@
+> 📚 **Only changing documentation?** The website docs live in [TNY-Robotics/Website](https://github.com/TNY-Robotics/Website) — open your PR there instead.
+
 Thanks for contributing to TNY-360! 🐶 Please fill in the sections below so reviewers can quickly understand your change.
 
 ## 📋 Summary
@@ -36,6 +38,18 @@ Thanks for contributing to TNY-360! 🐶 Please fill in the sections below so re
 
 **Test setup:**
 <!-- Robot revision, servo modding, battery, firmware version used for testing -->
+
+## 📚 Documentation impact
+
+<!-- The official docs live in the separate TNY-Robotics/Website repo and pull BOMs/gerbers/STLs from the `main` branch of this repo. -->
+
+- [ ] This change does NOT require documentation updates
+- [ ] This change DOES require documentation updates → I opened (or will open) a matching PR in TNY-Robotics/Website
+
+**Affected docs pages (if any):**
+<!-- e.g. https://tny-robotics.com/docs/tny-360/build-it/sourcing/motors -->
+
+**Matching Website PR (cross-reference):** TNY-Robotics/Website#...
 
 ## ✅ Checklist
 

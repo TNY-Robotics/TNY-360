@@ -2,6 +2,9 @@
 
 Thanks for wanting to contribute! TNY-360 is a fully open-source quadruped robot, and contributions of every kind are welcome: firmware, CAD, PCBs, documentation, or bug reports.
 
+> **📚 Just want to fix the documentation (website)?**
+> The official docs live in a separate repo: **[TNY-Robotics/Website](https://github.com/TNY-Robotics/Website)**. For wording, typos or page structure, open your issue/PR **there**, not here.
+
 This page explains **how** to contribute. Once you open an issue or a pull request, GitHub will pre-fill structured templates that guide you through the details (context, files, changes, testing...).
 
 ---
@@ -23,6 +26,19 @@ Before opening an issue:
 3. For quick questions, the [Discord](https://discord.gg/XGABkx5A4y) is often faster.
 
 Please fill every section of the template — the **context**, **steps to reproduce**, and **hardware details** (servo modding, PCB revisions, battery) are what allow us to reproduce and fix your problem.
+
+---
+
+## 📚 Documentation changes (cross-repo)
+
+The official documentation lives in the [TNY-Robotics/Website](https://github.com/TNY-Robotics/Website) repo. It **automatically** pulls the BOM tables, gerber views and 3D models from the `main` branch of this repo — so updated PCB/CAD exports update the docs on their own.
+
+But the *written* guide (build steps, assembly instructions, API reference...) lives in the Website repo. So:
+
+- If your change here affects something the docs describe (new build step, changed assembly, new PCB version, firmware behavior/API change...), **open a matching PR in TNY-Robotics/Website** with the doc update.
+- **Cross-reference both PRs** in their descriptions (e.g. `Docs PR: TNY-Robotics/Website#12` in each side) so reviewers can follow both halves of the change. The PR template below has a "Documentation impact" section for exactly this.
+
+⚠️ The docs load files by fixed paths (`CAD/5.Exported/STLs/...`, `PCBs/<board>/<version>/...`). **Renaming or moving exported files breaks the doc pages** — coordinate with a Website PR whenever you rename.
 
 ---
 
