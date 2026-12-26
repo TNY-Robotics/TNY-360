@@ -2,11 +2,22 @@ import os
 import shutil
 from pathlib import Path
 
-Import("env")
+# This script works in two contexts:
+#  - PlatformIO: executed as a pre-build extra script, where SCons injects Import().
+#  - Pure ESP-IDF / CI: executed standalone (python copy_web_assets.py), where
+#    Import() does not exist. The guard below keeps both working.
+try:
+    Import("env")
+except NameError:
+    pass
+
+# Paths are resolved relative to this script (Firmware/), not the cwd, so the
+# script behaves identically under PlatformIO and standalone invocation.
+BASE_DIR = Path(__file__).resolve().parent
 
 # --- CONFIGURATION ---
-NUXT_OUTPUT_DIR = Path("extras/WebInterface/.output/public")
-DATA_DIR = Path("data/web")
+NUXT_OUTPUT_DIR = BASE_DIR / "extras/WebInterface/.output/public"
+DATA_DIR = BASE_DIR / "data/web"
 
 COLOR = {
     "RED": "31",
