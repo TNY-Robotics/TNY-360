@@ -2,6 +2,7 @@
 #include "locomotion/Body.Error.hpp"
 #include "locomotion/providers/MPBody.hpp"
 #include "locomotion/providers/MPJoint.hpp"
+#include "locomotion/providers/MPMotor.hpp"
 #include "locomotion/providers/MPAnimation.hpp"
 #include "locomotion/providers/MPAnimation/Animations.hpp"
 #include "drivers/AnalogDriver.hpp"
@@ -198,6 +199,10 @@ Status ControlLoop::setControlMode(ControlMode mode, bool force_reload)
             break;
         case ControlMode::Joints:
             if (Status err = askMotionProvider(new MPJoint()); err != Status::Ok)
+                return err;
+            break;
+        case ControlMode::Motors:
+            if (Status err = askMotionProvider(new MPMotor()); err != Status::Ok)
                 return err;
             break;
         default:

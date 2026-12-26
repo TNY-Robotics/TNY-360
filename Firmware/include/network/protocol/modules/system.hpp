@@ -140,7 +140,7 @@ namespace System
             return;
         }
         
-        if (mode > 3)
+        if (mode > static_cast<uint8_t>(ControlMode::Motors))
         {
             ctx.respond(ResponseStatus::InvalidArgs);
             return;
