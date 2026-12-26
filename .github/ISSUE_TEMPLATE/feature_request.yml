@@ -1,0 +1,50 @@
+name: "✨ Feature Request"
+description: Suggest a new feature, improvement or expansion for TNY-360.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Got an idea? Tell us how it would make the robot better for everyone. 🐶
+  - type: dropdown
+    id: area
+    attributes:
+      label: What area does this concern?
+      options:
+        - Firmware / Behavior
+        - Hardware / 3D-printed parts
+        - PCB / Electronics
+        - SDK / Programming (Python, TS, block programming)
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation
+      description: What problem does this feature solve? What is currently missing or painful?
+      placeholder: As a builder, I would like to ... because ...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe your idea — sketches, diagrams or links are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: Any workaround or other approach you tried or thought about?
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this feature has not been requested yet.
+          required: true

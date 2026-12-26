@@ -77,7 +77,8 @@ If you love the project, learned something new, or just want to help us build th
 
 ## 🤝 Contributing
 
-We love contributions!
+We love contributions! 👉 **[How to contribute](./CONTRIBUTING.md)** — GitHub will pre-fill structured templates for issues (bug report, hardware question, feature request) and pull requests, so you just have to fill in the context, files and changes.
+
 * **Code:** Please follow the ESP-IDF coding style.
 * **Hardware:** Submit PRs with updated FreeCAD files or improvements.
 * Found a bug? [Open an Issue](https://github.com/TNY-Robotics/TNY-360/issues).

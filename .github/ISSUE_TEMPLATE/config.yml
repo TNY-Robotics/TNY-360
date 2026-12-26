@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 Documentation / Official Build Guide
+    url: https://tny-robotics.com/docs/tny-360/
+    about: Check the official docs first — most common questions are already answered there.
+  - name: 💬 Discord Community
+    url: https://discord.gg/XGABkx5A4y
+    about: Quick questions, build help and chat with the community before opening an issue.
