@@ -2,6 +2,7 @@
 #include "common/I2C.hpp"
 #include "common/Log.hpp"
 #include "drivers/PowerDriver.Error.hpp"
+#include "settings/Settings.hpp"
 #include "ina219.h"
 
 namespace PowerDriver
@@ -63,7 +64,7 @@ namespace PowerDriver
         }
 
         ina219_info_t ina_info = INA219_DEFAULT_INFO();
-        ina_info.clock_speed = 400'000; // Fast-mode
+        ina_info.clock_speed = Settings::GetConfig().power_driver.i2c_clock_speed;
 
         if (esp_err_t err = ina219_create(I2C::handle_secondary, ina_info, &ina_handle); err != ESP_OK)
         {

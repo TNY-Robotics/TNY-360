@@ -20,7 +20,7 @@ inline void convertFromJson(JsonVariantConst src, I2CBusConfig& dst) {
     dst.gpio_sda = src["gpio_sda"] | dst.gpio_sda;
     dst.gpio_scl = src["gpio_scl"] | dst.gpio_scl;
 }
-inline bool canConvertFromJson(JsonVariantConst src, I2CBusConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, I2CBusConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// I2CConfig
 inline void convertToJson(const I2CConfig& src, JsonVariant& dst)
@@ -29,10 +29,10 @@ inline void convertToJson(const I2CConfig& src, JsonVariant& dst)
     dst["secondary"] = src.secondary;
 }
 inline void convertFromJson(JsonVariantConst src, I2CConfig& dst) {
-    dst.primary = src["primary"] | dst.primary;
-    dst.secondary = src["secondary"] | dst.secondary;
+    if (src["primary"].is<JsonObjectConst>()) convertFromJson(src["primary"], dst.primary);
+    if (src["secondary"].is<JsonObjectConst>()) convertFromJson(src["secondary"], dst.secondary);
 }
-inline bool canConvertFromJson(JsonVariantConst src, I2CConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, I2CConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// SpeakerPDMConfig
 inline void convertToJson(const SpeakerPDMConfig& src, JsonVariant& dst)
@@ -42,7 +42,7 @@ inline void convertToJson(const SpeakerPDMConfig& src, JsonVariant& dst)
 inline void convertFromJson(JsonVariantConst src, SpeakerPDMConfig& dst) {
     dst.gpio_out = src["gpio_out"] | dst.gpio_out;
 }
-inline bool canConvertFromJson(JsonVariantConst src, SpeakerPDMConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, SpeakerPDMConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// SpeakerI2SConfig
 inline void convertToJson(const SpeakerI2SConfig& src, JsonVariant& dst)
@@ -56,7 +56,7 @@ inline void convertFromJson(JsonVariantConst src, SpeakerI2SConfig& dst) {
     dst.gpio_ws = src["gpio_ws"] | dst.gpio_ws;
     dst.gpio_data = src["gpio_data"] | dst.gpio_data;
 }
-inline bool canConvertFromJson(JsonVariantConst src, SpeakerI2SConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, SpeakerI2SConfig& dst) { return src.is<JsonObjectConst>(); }
 
 // SpeakerConfig
 inline void convertToJson(const SpeakerConfig& src, JsonVariant& dst)
@@ -77,16 +77,16 @@ inline void convertFromJson(JsonVariantConst src, SpeakerConfig& dst)
     std::string speakerTypeStr = src["type"] | "NONE";
     if (speakerTypeStr == "PDM") {
         dst.type = SpeakerType::SPEAKER_PDM;
-        dst.pdm = src["pdm"] | dst.pdm;
+        if (src["pdm"].is<JsonObjectConst>()) convertFromJson(src["pdm"], dst.pdm);
     } else if (speakerTypeStr == "I2S") {
         dst.type = SpeakerType::SPEAKER_I2S;
-        dst.i2s = src["i2s"] | dst.i2s;
+        if (src["i2s"].is<JsonObjectConst>()) convertFromJson(src["i2s"], dst.i2s);
     } else {
         dst.type = SpeakerType::SPEAKER_NONE;
     }
     dst.nb_providers = src["nb_providers"] | dst.nb_providers;
 }
-inline bool canConvertFromJson(JsonVariantConst src, SpeakerConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, SpeakerConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// MicrophonePDMConfig
 inline void convertToJson(const MicrophonePDMConfig& src, JsonVariant& dst)
@@ -98,7 +98,7 @@ inline void convertFromJson(JsonVariantConst src, MicrophonePDMConfig& dst) {
     dst.gpio_clk = src["gpio_clk"] | dst.gpio_clk;
     dst.gpio_data = src["gpio_data"] | dst.gpio_data;
 }
-inline bool canConvertFromJson(JsonVariantConst src, MicrophonePDMConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, MicrophonePDMConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// MicrophoneI2SConfig
 inline void convertToJson(const MicrophoneI2SConfig& src, JsonVariant& dst)
@@ -112,7 +112,7 @@ inline void convertFromJson(JsonVariantConst src, MicrophoneI2SConfig& dst) {
     dst.gpio_ws = src["gpio_ws"] | dst.gpio_ws;
     dst.gpio_data = src["gpio_data"] | dst.gpio_data;
 }
-inline bool canConvertFromJson(JsonVariantConst src, MicrophoneI2SConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, MicrophoneI2SConfig& dst) { return src.is<JsonObjectConst>(); }
 
 // MicrophoneConfig
 inline void convertToJson(const MicrophoneConfig& src, JsonVariant& dst)
@@ -132,17 +132,17 @@ inline void convertFromJson(JsonVariantConst src, MicrophoneConfig& dst)
     std::string microphoneTypeStr = src["type"] | "NONE";
     if (microphoneTypeStr == "PDM") {
         dst.type = MicrophoneType::MICROPHONE_PDM;
-        dst.pdm = src["pdm"] | dst.pdm;
+        if (src["pdm"].is<JsonObjectConst>()) convertFromJson(src["pdm"], dst.pdm);
     } else if (microphoneTypeStr == "I2S") {
         dst.type = MicrophoneType::MICROPHONE_I2S;
-        dst.i2s = src["i2s"] | dst.i2s;
+        if (src["i2s"].is<JsonObjectConst>()) convertFromJson(src["i2s"], dst.i2s);
     } else {
         dst.type = MicrophoneType::MICROPHONE_NONE;
     }
     dst.gain = src["gain"] | dst.gain;
     dst.sampleRate = src["sampleRate"] | dst.sampleRate;
 }
-inline bool canConvertFromJson(JsonVariantConst src, MicrophoneConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, MicrophoneConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// AudioConfig
 inline void convertToJson(const AudioConfig& src, JsonVariant& dst)
@@ -152,10 +152,10 @@ inline void convertToJson(const AudioConfig& src, JsonVariant& dst)
 }
 inline void convertFromJson(JsonVariantConst src, AudioConfig& dst)
 {
-    dst.speaker = src["speaker"] | dst.speaker;
-    dst.microphone = src["microphone"] | dst.microphone;
+    if (src["speaker"].is<JsonObjectConst>()) convertFromJson(src["speaker"], dst.speaker);
+    if (src["microphone"].is<JsonObjectConst>()) convertFromJson(src["microphone"], dst.microphone);
 }
-inline bool canConvertFromJson(JsonVariantConst src, AudioConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, AudioConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// CameraGpioConfig
 inline void convertToJson(const CameraGpioConfig& src, JsonVariant& dst)
@@ -200,7 +200,7 @@ inline void convertFromJson(JsonVariantConst src, CameraGpioConfig& dst)
     dst.pin_href = src["pin_href"] | dst.pin_href;
     dst.pin_pclk = src["pin_pclk"] | dst.pin_pclk;
 }
-inline bool canConvertFromJson(JsonVariantConst src, CameraGpioConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, CameraGpioConfig& dst) { return src.is<JsonObjectConst>(); }
 
 // CameraConfig
 inline void convertToJson(const CameraConfig& src, JsonVariant& dst)
@@ -209,15 +209,17 @@ inline void convertToJson(const CameraConfig& src, JsonVariant& dst)
     dst["xclk_freq_hz"] = src.xclk_freq_hz;
     dst["vflip"] = src.vflip;
     dst["hmirror"] = src.hmirror;
+    dst["server_port"] = src.server_port;
 }
 inline void convertFromJson(JsonVariantConst src, CameraConfig& dst)
 {
-    dst.gpio = src["gpio"] | dst.gpio;
+    if (src["gpio"].is<JsonObjectConst>()) convertFromJson(src["gpio"], dst.gpio);
     dst.xclk_freq_hz = src["xclk_freq_hz"] | dst.xclk_freq_hz;
     dst.vflip = src["vflip"] | dst.vflip;
     dst.hmirror = src["hmirror"] | dst.hmirror;
+    dst.server_port = src["server_port"] | dst.server_port;
 }
-inline bool canConvertFromJson(JsonVariantConst src, CameraConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, CameraConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// ScreenConfig
 inline void convertToJson(const ScreenConfig& src, JsonVariant& dst)
@@ -226,6 +228,7 @@ inline void convertToJson(const ScreenConfig& src, JsonVariant& dst)
     else if (src.type == ScreenType::SCREEN_SSD1309) { dst["type"] = "SSD1309"; }
     else { dst["type"] = "NONE"; }
     dst["refresh_rate"] = src.refresh_rate;
+    dst["i2c_clock_speed"] = src.i2c_clock_speed;
 }
 inline void convertFromJson(JsonVariantConst src, ScreenConfig& dst)
 {
@@ -234,8 +237,9 @@ inline void convertFromJson(JsonVariantConst src, ScreenConfig& dst)
     else if (screenTypeStr == "SSD1309") { dst.type = ScreenType::SCREEN_SSD1309; }
     else { dst.type = ScreenType::SCREEN_NONE; }
     dst.refresh_rate = src["refresh_rate"] | dst.refresh_rate;
+    dst.i2c_clock_speed = src["i2c_clock_speed"] | dst.i2c_clock_speed;
 }
-inline bool canConvertFromJson(JsonVariantConst src, ScreenConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, ScreenConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// ButtonsConfig
 inline void convertToJson(const ButtonsConfig& src, JsonVariant& dst)
@@ -251,7 +255,7 @@ inline void convertFromJson(JsonVariantConst src, ButtonsConfig& dst) {
     dst.polling_interval_ms = src["polling_interval_ms"] | dst.polling_interval_ms;
     dst.long_press_duration_ms = src["long_press_duration_ms"] | dst.long_press_duration_ms;
 }
-inline bool canConvertFromJson(JsonVariantConst src, ButtonsConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, ButtonsConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// AnalogConfig
 inline void convertToJson(const AnalogConfig& src, JsonVariant& dst)
@@ -271,7 +275,7 @@ inline void convertFromJson(JsonVariantConst src, AnalogConfig& dst) {
     dst.channel = src["channel"] | dst.channel;
     dst.ema_alpha = src["ema_alpha"] | dst.ema_alpha;
 }
-inline bool canConvertFromJson(JsonVariantConst src, AnalogConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, AnalogConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// IMUConfig
 inline void convertToJson(const IMUConfig& src, JsonVariant& dst)
@@ -291,7 +295,29 @@ inline void convertFromJson(JsonVariantConst src, IMUConfig& dst)
     dst.i2c_address = src["i2c_address"] | dst.i2c_address;
     dst.i2c_clock_speed = src["i2c_clock_speed"] | dst.i2c_clock_speed;
 }
-inline bool canConvertFromJson(JsonVariantConst src, IMUConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, IMUConfig& dst) { return src.is<JsonObjectConst>(); }
+
+/// MotorDriverConfig
+inline void convertToJson(const MotorDriverConfig& src, JsonVariant& dst)
+{
+    dst["i2c_clock_speed"] = src.i2c_clock_speed;
+}
+inline void convertFromJson(JsonVariantConst src, MotorDriverConfig& dst)
+{
+    dst.i2c_clock_speed = src["i2c_clock_speed"] | dst.i2c_clock_speed;
+}
+inline bool canConvertFromJson(JsonVariantConst src, MotorDriverConfig& dst) { return src.is<JsonObjectConst>(); }
+
+/// PowerDriverConfig
+inline void convertToJson(const PowerDriverConfig& src, JsonVariant& dst)
+{
+    dst["i2c_clock_speed"] = src.i2c_clock_speed;
+}
+inline void convertFromJson(JsonVariantConst src, PowerDriverConfig& dst)
+{
+    dst.i2c_clock_speed = src["i2c_clock_speed"] | dst.i2c_clock_speed;
+}
+inline bool canConvertFromJson(JsonVariantConst src, PowerDriverConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// KinematicsConfig
 inline void convertToJson(const KinematicsConfig& src, JsonVariant& dst)
@@ -310,7 +336,7 @@ inline void convertFromJson(JsonVariantConst src, KinematicsConfig& dst)
     dst.hip_pos_x = src["hip_pos_x"] | dst.hip_pos_x;
     dst.hip_pos_y = src["hip_pos_y"] | dst.hip_pos_y;
 }
-inline bool canConvertFromJson(JsonVariantConst src, KinematicsConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, KinematicsConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// JointConfig
 inline void convertToJson(const JointConfig& src, JsonVariant& dst)
@@ -333,7 +359,7 @@ inline void convertFromJson(JsonVariantConst src, JointConfig& dst)
     dst.has_feedback = src["has_feedback"] | dst.has_feedback;
     dst.has_mechanical_stops = src["has_mechanical_stops"] | dst.has_mechanical_stops;
 }
-inline bool canConvertFromJson(JsonVariantConst src, JointConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, JointConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// LegConfig
 inline void convertToJson(const LegConfig& src, JsonVariant& dst)
@@ -346,13 +372,13 @@ inline void convertToJson(const LegConfig& src, JsonVariant& dst)
 }
 inline void convertFromJson(JsonVariantConst src, LegConfig& dst)
 {
-    dst.hip_roll = src["hip_roll"] | dst.hip_roll;
-    dst.hip_pitch = src["hip_pitch"] | dst.hip_pitch;
-    dst.knee_pitch = src["knee_pitch"] | dst.knee_pitch;
+    if (src["hip_roll"].is<JsonObjectConst>()) convertFromJson(src["hip_roll"], dst.hip_roll);
+    if (src["hip_pitch"].is<JsonObjectConst>()) convertFromJson(src["hip_pitch"], dst.hip_pitch);
+    if (src["knee_pitch"].is<JsonObjectConst>()) convertFromJson(src["knee_pitch"], dst.knee_pitch);
     dst.contact_sensor_index = src["contact_sensor_index"] | dst.contact_sensor_index;
     dst.has_y_inverted = src["has_y_inverted"] | dst.has_y_inverted;
 }
-inline bool canConvertFromJson(JsonVariantConst src, LegConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, LegConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// BodyConfig
 inline void convertToJson(const BodyConfig& src, JsonVariant& dst)
@@ -366,14 +392,14 @@ inline void convertToJson(const BodyConfig& src, JsonVariant& dst)
 }
 inline void convertFromJson(JsonVariantConst src, BodyConfig& dst)
 {
-    dst.ear_r = src["ear_r"] | dst.ear_r;
-    dst.ear_l = src["ear_l"] | dst.ear_l;
-    dst.leg_fl = src["leg_fl"] | dst.leg_fl;
-    dst.leg_bl = src["leg_bl"] | dst.leg_bl;
-    dst.leg_br = src["leg_br"] | dst.leg_br;
-    dst.leg_fr = src["leg_fr"] | dst.leg_fr;
+    if (src["ear_r"].is<JsonObjectConst>()) convertFromJson(src["ear_r"], dst.ear_r);
+    if (src["ear_l"].is<JsonObjectConst>()) convertFromJson(src["ear_l"], dst.ear_l);
+    if (src["leg_fl"].is<JsonObjectConst>()) convertFromJson(src["leg_fl"], dst.leg_fl);
+    if (src["leg_bl"].is<JsonObjectConst>()) convertFromJson(src["leg_bl"], dst.leg_bl);
+    if (src["leg_br"].is<JsonObjectConst>()) convertFromJson(src["leg_br"], dst.leg_br);
+    if (src["leg_fr"].is<JsonObjectConst>()) convertFromJson(src["leg_fr"], dst.leg_fr);
 }
-inline bool canConvertFromJson(JsonVariantConst src, BodyConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, BodyConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// WiFiConfig
 inline void convertToJson(const WiFiConfig& src, JsonVariant& dst)
@@ -387,7 +413,7 @@ inline void convertFromJson(JsonVariantConst src, WiFiConfig& dst) {
     dst.ap_ssid = src["ap_ssid"] | dst.ap_ssid;
     dst.ap_password = src["ap_password"] | dst.ap_password;
 }
-inline bool canConvertFromJson(JsonVariantConst src, WiFiConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, WiFiConfig& dst) { return src.is<JsonObjectConst>(); }
 
 /// RobotConfig
 inline void convertToJson(const RobotConfig& src, JsonVariant& dst)
@@ -399,23 +425,27 @@ inline void convertToJson(const RobotConfig& src, JsonVariant& dst)
     dst["buttons"] = src.buttons;
     dst["analog"] = src.analog;
     dst["imu"] = src.imu;
+    dst["motor_driver"] = src.motor_driver;
+    dst["power_driver"] = src.power_driver;
     dst["kinematics"] = src.kinematics;
     dst["body"] = src.body;
     dst["wifi"] = src.wifi;
 }
 inline void convertFromJson(JsonVariantConst src, RobotConfig& dst) {
-    dst.i2c = src["i2c"] | dst.i2c;
-    dst.audio = src["audio"] | dst.audio;
-    dst.camera = src["camera"] | dst.camera;
-    dst.screen = src["screen"] | dst.screen;
-    dst.buttons = src["buttons"] | dst.buttons;
-    dst.analog = src["analog"] | dst.analog;
-    dst.imu = src["imu"] | dst.imu;
-    dst.kinematics = src["kinematics"] | dst.kinematics;
-    dst.body = src["body"] | dst.body;
-    dst.wifi = src["wifi"] | dst.wifi;
+    if (src["i2c"].is<JsonObjectConst>()) convertFromJson(src["i2c"], dst.i2c);
+    if (src["audio"].is<JsonObjectConst>()) convertFromJson(src["audio"], dst.audio);
+    if (src["camera"].is<JsonObjectConst>()) convertFromJson(src["camera"], dst.camera);
+    if (src["screen"].is<JsonObjectConst>()) convertFromJson(src["screen"], dst.screen);
+    if (src["buttons"].is<JsonObjectConst>()) convertFromJson(src["buttons"], dst.buttons);
+    if (src["analog"].is<JsonObjectConst>()) convertFromJson(src["analog"], dst.analog);
+    if (src["imu"].is<JsonObjectConst>()) convertFromJson(src["imu"], dst.imu);
+    if (src["motor_driver"].is<JsonObjectConst>()) convertFromJson(src["motor_driver"], dst.motor_driver);
+    if (src["power_driver"].is<JsonObjectConst>()) convertFromJson(src["power_driver"], dst.power_driver);
+    if (src["kinematics"].is<JsonObjectConst>()) convertFromJson(src["kinematics"], dst.kinematics);
+    if (src["body"].is<JsonObjectConst>()) convertFromJson(src["body"], dst.body);
+    if (src["wifi"].is<JsonObjectConst>()) convertFromJson(src["wifi"], dst.wifi);
 }
-inline bool canConvertFromJson(JsonVariantConst src, RobotConfig& dst) { return src.is<JsonObject>(); }
+inline bool canConvertFromJson(JsonVariantConst src, RobotConfig& dst) { return src.is<JsonObjectConst>(); }
 
 
 ////////////

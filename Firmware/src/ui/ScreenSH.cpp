@@ -3,6 +3,7 @@
 #include "common/I2C.hpp"
 #include "common/Log.hpp"
 #include "common/LED.hpp"
+#include "settings/Settings.hpp"
 
 void ScreenSH::screen_to_buffer(uint8_t* buffer_data)
 {
@@ -38,6 +39,7 @@ Status ScreenSH::init()
 
     esp_lcd_panel_io_handle_t io_handle = NULL;
     esp_lcd_panel_io_i2c_config_t io_config = ESP_SH1106_DEFAULT_IO_CONFIG;
+    io_config.scl_speed_hz = Settings::GetConfig().screen.i2c_clock_speed;
     if (esp_err_t err = esp_lcd_new_panel_io_i2c(I2C::handle_secondary, &io_config, &io_handle); err != ESP_OK)
     {
         LOG_ERROR(TAG, "Couldn't create panel IO");

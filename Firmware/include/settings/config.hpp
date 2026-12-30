@@ -97,6 +97,7 @@ struct CameraConfig {
     int xclk_freq_hz;
     bool vflip;
     bool hmirror;
+    uint16_t server_port;
 };
 
 enum class ScreenType {
@@ -108,6 +109,7 @@ enum class ScreenType {
 struct ScreenConfig {
     ScreenType type;
     float refresh_rate;
+    uint32_t i2c_clock_speed; // I2C SCL clock speed in Hz
 };
 
 struct ButtonsConfig {
@@ -136,6 +138,16 @@ struct IMUConfig {
     IMUType type;
     int i2c_address;
     int i2c_clock_speed;
+};
+
+struct MotorDriverConfig
+{
+    uint32_t i2c_clock_speed; // I2C SCL clock speed in Hz
+};
+
+struct PowerDriverConfig
+{
+    uint32_t i2c_clock_speed; // I2C SCL clock speed in Hz
 };
 
 struct KinematicsConfig {
@@ -206,6 +218,8 @@ struct RobotConfig {
     ButtonsConfig buttons;
     AnalogConfig analog;
     IMUConfig imu;
+    MotorDriverConfig motor_driver;
+    PowerDriverConfig power_driver;
     KinematicsConfig kinematics;
     BodyConfig body;
     WiFiConfig wifi;
