@@ -25,7 +25,7 @@ public:
 
     /**
      * @brief Set the input command for the MPJoint motion provider.
-     * @param input The input structure containing the desired body velocity and rotation commands.
+     * @param input The input structure containing the desired joint angles in radians.
      * @return Status code indicating success or failure of the operation.
      */
     Status setInput(const Input& input);
